@@ -27,4 +27,4 @@ Modül üzerindeki pinlerin mikrodenetleyici bağlantıları şu şekildedir:
 
 ---
 
-> ℹ️ **Not:** Projeyle ilgili tüm yazılım güncellemelerine ve hata bildirimlerine [GitHub Releases](url) sayfasından ulaşabilirsiniz.
+> ℹ️ **Not:** Projeyle ilgili tüm yazılım güncellemelerine ve hata bildirimlerine [GitHub Releases](https://github.com) sayfasından ulaşabilirsiniz.
