@@ -105,7 +105,6 @@ Uygulama ilk açıldığında (Android 10+) senden bir **klasör seçmeni** iste
 > Kolay yedekleme, kolay paylaşım.
 
 ### Klasör Yapısı (Otomatik Oluşturulur)
-### Klasör Yapısı (Otomatik Oluşturulur)
 
 Uygulama seçtiğin klasörün içinde şu alt klasörleri otomatik oluşturur:
 
