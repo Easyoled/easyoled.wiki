@@ -11,11 +11,11 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır:
 
 ---
 
-## [v3.0] — 2026
+## [v3.0.0] — 2026
 
 **Ana odak:** Performans + genişletilebilirlik + IoT entegrasyonu.
 
-v3, EasyOLED'in **en kararlı sürümü.** v2'nin redraw performans
+v3.0.0, EasyOLED'in **en kararlı sürümü.** v2'nin redraw performans
 sorunlarını çözer, komut sistemini genişletir ve Arduino'nun WiFi
 yapamadığı işleri devralır.
 
