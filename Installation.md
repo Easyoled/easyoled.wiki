@@ -107,3 +107,28 @@ Uygulama ilk açıldığında (Android 10+) senden bir **klasör seçmeni** iste
 ### Klasör Yapısı (Otomatik Oluşturulur)
 
 Uygulama seçtiğin klasörün içinde şu alt klasörleri otomatik oluşturur:
+
+### `font.txt` Format
+
+```
+1,sans.ttf
+2,serif.ttf
+3,digital.ttf
+```
+
+Her satır: `<font_no>,<dosya_adı>`. Font numarası 4-255 arasında serbesttir.
+Fontlar `fonts/` alt klasörüne konur.
+
+### `radio.txt` Format
+
+```
+com.asus.fmradio,com.asus.fmradio.FMRadioUIv3
+```
+
+Ya da tek satır:
+
+```
+com.asus.fmradio.FMRadioUIv3
+```
+
+Dosya yoksa `RADIO_OPEN` komutu çalışmaz.
