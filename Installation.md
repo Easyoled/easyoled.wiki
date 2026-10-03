@@ -1,4 +1,4 @@
-# Kurulum
+# Installation
 
 EasyOLED, Android 6.0 (API 23) ve üzeri tüm cihazlarda çalışır. Bu sayfa
 kurulumun her adımını, izin açıklamalarını ve ilk çalıştırma akışını
@@ -17,7 +17,9 @@ kapsar.
 | Kamera | QR kod okuma için (opsiyonel) |
 | Mikrofon | Internal VU metre için (opsiyonel) |
 
-**Önerilen:** Android 10+ cihazlar (SAF klasör erişimi için modern akış).
+**Not:** Android 6-9'da depolama erişimi doğrudan verilir. Android
+10+'ta klasör seçici (SAF) üzerinden yapılır — her ikisi de sorunsuz
+çalışır.
 
 ---
 
@@ -28,18 +30,18 @@ kapsar.
 En son sürümü [GitHub Releases](https://github.com/Easyoled/easyoled/releases)
 sayfasından indir. Sayfada en üstte yer alan sürüm her zaman günceldir.
 
-- **`app-release.apk`** → telefona doğrudan kurulur
-- Dosya boyutu: ~15 MB
+- **`EasyOLED-v3.0.0.apk`** → telefona doğrudan kurulur
+- Dosya boyutu: ~18 MB
 
 ### 2. Bilinmeyen kaynak iznini aç
 
-Android 8+ için:
+**Android 8+ için:**
 
 1. **Ayarlar** → **Uygulamalar** → **Özel uygulama erişimi** → **Bilinmeyen uygulamaları yükle**
 2. Tarayıcını (Chrome, Firefox vb.) seç
 3. **İzin ver**'i seç
 
-Android 6-7 için:
+**Android 6-7 için:**
 
 1. **Ayarlar** → **Güvenlik** → **Bilinmeyen kaynaklar** → **Aç**
 
@@ -50,6 +52,11 @@ Android 6-7 için:
 
 > ⚠️ **Play Store uyarısı**: EasyOLED yayınlanmış bir Play Store uygulaması
 > değildir. Kurulum sırasında "bilinmeyen kaynak" uyarısı normaldir.
+
+> ⚠️ **Eski sürüm kuruluysa**: Farklı bir imzayla imzalanmış eski EasyOLED
+> varsa (örn. Android Studio'dan Run ile yüklenmişse), yeni APK yüklenmez.
+> Önce **Ayarlar → Uygulamalar → EasyOLED → Kaldır** yap. Bu işlem
+> `oledresim/` klasörünü **silmez** — dosyaların güvende kalır.
 
 ---
 
@@ -94,19 +101,96 @@ için gerekir. Android güvenlik kuralı gereği ses çıkışını yakalamak i�
 
 ## 🗂️ İlk Açılış — Klasör Seçimi
 
-Uygulama ilk açıldığında (Android 10+) senden bir **klasör seçmeni** ister:
+Uygulama ilk açıldığında senden bir **klasör seçmeni** ister
+(Android 10+ için). Ancak **klasör seçicisi açılmadan önce** yapman
+gereken bir şey var:
 
-1. Ekranda Android'in dosya seçicisi açılır
-2. Telefonun ana dizinine git (**Dahili depolama**)
-3. Mevcut değilse **Yeni klasör** → `oledresim` oluştur
-4. `oledresim` klasörünü **seç** → **Bu klasörü kullan** → **İzin ver**
+### ⚠️ ÖNEMLİ — Önce Klasörü Oluştur
 
-> 💡 **Neden `oledresim`?** Uygulamanın tüm dosyaları bu klasörde tutulur.
-> Kolay yedekleme, kolay paylaşım.
+**Programı açmadan önce** dosya yöneticisinden `oledresim` klasörünü
+oluştur:
 
-### Klasör Yapısı (Otomatik Oluşturulur)
+1. Telefonun **Dosyalar** (veya **Dosya Yöneticisi**) uygulamasını aç
+2. **Dahili depolama** / **Ana dizin**'e git
+3. Boş bir alana bas → **Yeni klasör** → `oledresim` yaz → **Oluştur**
 
-Uygulama seçtiğin klasörün içinde şu alt klasörleri otomatik oluşturur:
+> 💡 **Neden önce oluşturmalıyım?** Klasör seçicisi açıldığında
+> Android seni **son kullandığın dizine** götürür. Eğer `oledresim`
+> klasörü yoksa, yanlış bir yeri seçebilirsin. Önceden oluşturursan
+> seçici açıldığında direkt onu seçebilirsin.
+
+### Adım Adım Klasör Seçimi
+
+**Adım 1 — Programı aç**
+
+Uygulama ilk açılışta **3 izin** ister (bildirim şeklinde sırayla çıkar):
+
+1. **Depolama / Dosyalar** → **İzin Ver**
+2. **Bluetooth** → **İzin Ver**
+3. **Kamera** (opsiyonel) → **İzin Ver** veya **Reddet**
+
+> ⚠️ **Reddetme!** İzinleri reddedersen klasör seçici açılmaz.
+
+**Adım 2 — Klasör seçici açılır**
+
+İzinler verildikten sonra Android'in **dosya seçici** ekranı açılır.
+
+**Adım 3 — Kritik nokta: `oledresim` klasörünün İÇİNE gir**
+
+Burada iki farklı davranış var:
+
+| Android Sürümü | Ekranda Görünen | Ne Yapmalısın |
+|---|---|---|
+| **Android 6-9** | Beyaz alt bar, üzerinde **"SEÇ"** yazar | ① `oledresim` klasörünü **aç (içine gir)** ② Alt bardaki **"SEÇ"** butonuna bas |
+| **Android 10+** (Huawei, Samsung, vb.) | Mavi alt bar, üzerinde **o anki klasörün adı** yazar (örn. "Dahili depolama" veya "oledresim") | ① `oledresim` klasörünü **aç (içine gir)** ② Alt bardaki **mavi butona** bas (üzerinde **"oledresim"** yazıyor olmalı) |
+
+**Adım 4 — Doğru mu seçtim?**
+
+Doğru seçtiysen:
+- **Android 6-9:** Alt barda **"oledresim seçildi"** gibi bir mesaj görünür
+- **Android 10+:** Mavi butonda **"oledresim"** yazıyor → doğru
+
+**Adım 5 — İzin ver ve bitti**
+
+Seçici kapanır → EasyOLED ana ekranı açılır → klasörün içi otomatik
+oluşturulur:
+
+```
+oledresim/
+├── images/
+├── icons/
+└── fonts/
+```
+
+> ✅ Bu klasörlerin otomatik oluştuğunu görüyorsan işlem başarılı.
+
+### ⚠️ Sık Yapılan Hata
+
+**❌ YANLIŞ:** Klasör seçicide `oledresim`'in **üstüne tıkla**, ama
+**içine girme**, sonra alt bardaki butona bas.
+
+**Neden yanlış?** Alt bardaki buton **"o an içinde bulunduğun klasörü"**
+seçer. Eğer `oledresim`'in içine girmediysen, **bir üst dizini** (Dahili
+depolama) seçmiş olursun → EasyOLED tüm depolamaya erişmeye çalışır →
+Android 10+ bunu **reddeder** → program çalışmaz.
+
+**✅ DOĞRU:** `oledresim` klasörüne **çift dokun / tek dokun** → **İÇİNE
+GİR** (boş görünür ama oradasın) → Sonra alt bar butonuna bas.
+
+### Klasör Zaten Seçiliyse
+
+Uygulama ikinci kez açıldığında klasör seçici **çıkmaz** — önceki izin
+hatırlanır. Klasörü değiştirmek istersen:
+
+1. **Ayarlar → Uygulamalar → EasyOLED → Depolama → Verileri Temizle**
+2. Uygulamayı yeniden aç → klasör seçici tekrar çıkar
+
+---
+
+## 📂 Klasör Yapısı
+
+Seçtiğin klasörün içinde uygulama şu alt klasörleri **otomatik**
+oluşturur:
 
 ```
 oledresim/
@@ -273,3 +357,105 @@ oledresim/
 **Neden kökte?** Komut sadece slot numarası alır. Dosya adı **otomatik** üretilir (`scene_<N>.json`).
 
 > ⚠️ **Silme uyarısı:** `scene_N.json` dosyalarını **dosya yöneticisinden elle silmek**, kaydedilmiş sahneleri kaybettirir. Uygulama üzerinden yönetmek (üzerine yazmak) daha güvenlidir.
+
+---
+
+## 🚀 İlk Çalıştırma Adımları
+
+Klasör seçimi tamamlandıktan sonra Arduino ile test etmeye hazırsın.
+
+### Adım 1 — Arduino'suz Test
+
+Bluetooth bağlamadan da sahne oluşturabilirsin. Arduino'dan `CREATE`
+komutlarını beklemek zorunda değilsin:
+
+1. Uygulamayı aç
+2. Sağ üstteki **☰ menü**'ye bas
+3. **Bluetooth** → cihaz seç (bağlanmasa da sahne kalır)
+4. Komut göndermek istersen başka bir terminal uygulaması kullan
+
+### Adım 2 — HC-05 Eşleştirme
+
+EasyOLED **sadece sistemde kayıtlı Bluetooth cihazlarını** listeler.
+
+1. Telefon **Ayarlar** → **Bluetooth**'a git
+2. HC-05'i aç (LED yavaş yanıp sönmeli)
+3. **Yeni cihaz ara** → **HC-05** seç → **PIN: 1234** (ya da 0000)
+4. Eşleştirme tamamlanınca **Ayarlar**'a dön
+
+Artık EasyOLED menüsünden **Bluetooth** dediğinde HC-05 listede görünecektir.
+
+### Adım 3 — İlk Komut
+
+Arduino'ya şu kodu yükle (basit bir test):
+
+```cpp
+#include <SoftwareSerial.h>
+
+SoftwareSerial bt(10, 11);  // RX, TX
+
+void setup() {
+  Serial.begin(9600);
+  bt.begin(9600);           // HC-05 UART hızı
+  delay(500);
+  
+  // Ekrana "Merhaba EasyOLED" yaz
+  bt.println("TEXT,1,Merhaba EasyOLED,50,100,32,#FFFFFF,LEFT");
+  bt.println("PING");
+}
+
+void loop() {
+  if (bt.available()) {
+    String incoming = bt.readStringUntil('\n');
+    Serial.println("Gelen: " + incoming);
+  }
+}
+```
+
+**Beklenen sonuç:** EasyOLED ekranında **Merhaba EasyOLED** yazısı
+görünür ve menü rengi **yeşile** döner (bağlantı kuruldu).
+
+---
+
+## 🔄 Güncelleme
+
+### Mevcut Sürümü Kontrol Et
+
+**☰ menü** → **Hakkında** → sürüm numarası görünür.
+
+### Güncelleme Adımları
+
+1. [GitHub Releases](https://github.com/Easyoled/easyoled/releases)
+   sayfasından yeni APK'yı indir
+2. Eski APK'nın üzerine kur
+3. **Sahneler, resimler ve fontlar silinmez** (klasör aynı kalır)
+
+> ⚠️ **Kaldırma ve Yeniden Yükleme**: Uygulamayı **kaldırırsan** klasörün
+> (`oledresim/`) silinmesi gerekmez — Android senden onay ister.
+> "Hayır" dersen dosyalar korunur.
+
+---
+
+## 🆘 Sorun mu Var?
+
+Kurulum sırasında bir sorunla karşılaşırsan:
+
+- **Sorun Giderme** sayfasına bak → [Troubleshooting](Troubleshooting)
+- **SSS** sayfasına bak → [FAQ](FAQ)
+- **Issue aç** → [GitHub Issues](https://github.com/Easyoled/easyoled/issues)
+
+---
+
+## 📌 İlgili Sayfalar
+
+- [Home](Home)
+- [Quick Start](Quick-Start)
+- [Objects](Objects)
+- [Controls](Controls)
+- [Events](Events)
+- [Troubleshooting](Troubleshooting)
+- [FAQ](FAQ)
+
+---
+
+*Son güncelleme: 2026-10-03*
