@@ -6,7 +6,7 @@ Easy OLED, ekran entegrasyon süreçlerini kolaylaştırmak ve test aşamaların
 ## Documentation
 - [Installation](Installation)
 - [Quick Start](Quick-Start)
-- [Python Setup](Python-Setup)          ← YENİ
+- [Python Setup](Python_Setup)          ← YENİ
 - [Objects](Objects)
 - [Controls](Controls)
 - [Events](Events)
