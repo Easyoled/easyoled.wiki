@@ -6,6 +6,7 @@
 - [Home](Home)
 - [Installation](Installation)
 - [Quick Start](Quick-Start)
+- [Python Setup](Python-Setup) 
 
 **Referans**
 - [Objects](Objects)
