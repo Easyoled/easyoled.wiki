@@ -130,7 +130,7 @@ void loop() {
 |---|---|
 | [**EasyLCD Modülü**](https://www.mikrobotik.com/wp2/2021/10/31/easylcd-modulu-acik-kaynak-olarak-paylasiliyor/) | HD44780 uyumlu seri LCD sürücü modülü (donanım) |
 | [**EasyLCD HD44780 Blog**](https://www.mikrobotik.com/wp2/2018/06/27/easylcd-hd44780-uyumlu-karakter-lcd-seri-modul/) | Orijinal modül tanıtımı |
-| [**EasyLCD Mobile v3 Blog**](https://www.mikrobotik.com/wp2/2022/07/29/easylcd_mobile_v3/) | v3 sürüm özellikleri |
+| [**EasyLCD Mobile v3 Blog**](https://www.mikrobotik.com/wp2/2022/07/29/easylcd_mobile_v3/) | v3 sürüm özellikleri v1.0 olarak yayınlandı |
 | [**EasyOLED**](Home) | Arduino ve ESP için dokunmatik HMI paneli |
 
 ---
