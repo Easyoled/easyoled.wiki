@@ -34,7 +34,7 @@
 
 ## 📥 İndirme
 
-En son sürümü [Releases](https://github.com/Easyoled/easyoled/releases) sayfasından indirin:
+En son sürümü [Releases](https://github.com/Easyoled/easyoled/releases/tag/easylcd_mobile_v1.0.0) sayfasından indirin:
 
 | Dosya | Açıklama |
 |---|---|
