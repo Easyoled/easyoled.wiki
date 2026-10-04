@@ -117,10 +117,41 @@ void loop() {
 
 ---
 
-## ⚠️ Bilinen Sınırlamalar
+## ⚠️ Sürüm Stratejisi
 
-- **Android 10+ uyumu:** MIT App Inventor ile derlendiği için Android 10 ve üzeri sürümlerde **depolama kısıtlamaları** yaşanabilir. Bluetooth bağlantısı çalışır ama bazı özellikler sınırlı olabilir.
-- **Gelecek v2.0:** Yeni Android sürümlerinde sorunsuz çalışması için **Android Studio** ile yeniden yazılması planlanıyor. Şu an için **eski telefonlarda mükemmel** çalışır.
+EasyLCD Mobile **iki farklı sürüm** olarak sunulmaktadır:
+
+### v1.0 — Eski Android (2.3.6 – 4.4)
+
+- **MIT App Inventor** ile geliştirildi
+- **Android 2.3.6** dahil çok eski telefonlarda çalışır
+- 4.4 KitKat ve 5.0 Lollipop'ta da sorunsuz çalışır
+- ⚠️ Android 10+ üzerinde depolama kısıtlamaları yaşanabilir
+- ✅ **Şu an indirilebilir**
+
+### v2.0 — Modern Android (6.0+) — Gelecek
+
+- **Android Studio (Kotlin)** ile yeniden yazılacak
+- **Minimum SDK: 23** (Android 6.0 Marshmallow)
+- SAF (Storage Access Framework) ile tam depolama erişimi
+- Modern Bluetooth izinleri (Android 12+ desteği)
+- Yeni Material Design arayüz
+- ⏳ Henüz yayınlanmadı
+
+> 📌 **Not:** v2.0 **Android 6.0 ve üzeri** cihazları hedefler.
+> Android 5.0 (Lollipop) üzerinde çalışıp çalışmadığı **test edilmemiştir** —
+> teorik olarak çalışabilir ama garanti verilmez.
+
+### Hangisini İndirmeliyim?
+
+| Telefonun Android Sürümü | Önerilen Sürüm |
+|---|---|
+| **2.3.6 – 4.4** (çok eski) | **v1.0** (tek seçenek) |
+| **5.0 – 5.1** (Lollipop) | **v1.0** (v2.0 için test edilmedi) |
+| **6.0 – 9.0** (Marshmallow – Pie) | **v1.0** (v2.0 yayınlanınca v2.0) |
+| **10.0 ve üzeri** | **v1.0** (v2.0 yayınlanınca v2.0) |
+
+**Nasıl öğrenirim?** → Telefon **Ayarlar → Telefon Hakkında → Android Sürümü**
 
 ---
 
