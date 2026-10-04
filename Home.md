@@ -19,4 +19,14 @@ Easy OLED, ekran entegrasyon süreçlerini kolaylaştırmak ve test aşamaların
 - [License](License)
 - [Contributing](Contributing)
 
+---
+
+## 🔗 İlgili Projeler
+
+| Proje | Açıklama |
+|---|---|
+| [**EasyLCD Mobile**](EasyLCD_Mobile) | Eski Android telefonları karakter LCD'ye dönüştürür |
+| [**EasyLCD Modülü**](https://www.mikrobotik.com/wp2/2021/10/31/easylcd-modulu-acik-kaynak-olarak-paylasiliyor/) | HD44780 uyumlu seri LCD sürücü (donanım) |
+
+
 > ℹ️ **Not:** Projeyle ilgili tüm yazılım güncellemelerine ve hata bildirimlerine [GitHub Releases](https://github.com/Easyoled/easyoled/releases) sayfasından ulaşabilirsiniz.
