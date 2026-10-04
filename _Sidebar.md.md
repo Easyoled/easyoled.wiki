@@ -37,5 +37,5 @@
 ---
 
 [GitHub Repo](https://github.com/Easyoled/easyoled)  
-[Releases](https://github.com/Easyoled/easyoled/releases)  
+[Releases](https://github.com/Easyoled/easyoled/releases/latest)  
 [Issues](https://github.com/Easyoled/easyoled/issues)
