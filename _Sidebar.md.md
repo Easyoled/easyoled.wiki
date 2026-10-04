@@ -31,6 +31,11 @@
 
 ---
 
+**İlgili Projeler**
+- [EasyLCD Mobile](EasyLCD-Mobile)
+
+---
+
 [GitHub Repo](https://github.com/Easyoled/easyoled)  
 [Releases](https://github.com/Easyoled/easyoled/releases)  
 [Issues](https://github.com/Easyoled/easyoled/issues)
