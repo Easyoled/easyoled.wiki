@@ -11,7 +11,7 @@
 
 | Gereksinim | Değer |
 |---|---|
-| Android Sürümü | **3.6 ve üzeri** (Android 4.4+ önerilir) |
+| Android Sürümü | **2.3.6 ve üzeri** (Android 4.4+ önerilir) |
 | Bluetooth | HC-05 / HC-06 (SPP) |
 | USB OTG | FT232RL ile alternatif bağlantı (opsiyonel) |
 | Depolama | Çok az (uygulama veritabanını kullanır) |
@@ -156,6 +156,23 @@ EasyLCD Mobile **iki farklı sürüm** olarak sunulmaktadır:
 ---
 
 ## 🔗 İlgili Projeler
+
+## 📹 Videolar ve Blog Yazıları
+
+EasyLCD Mobile ile ilgili tüm videolar ve detaylı blog yazıları:
+
+👉 **[Mikrobotik — EasyLCD Mobile Kategorisi](https://www.mikrobotik.com/wp2/category/easylcd_mobile/)**
+
+Bu sayfada şu konulara ulaşabilirsiniz:
+
+- 📱 Eski Android telefonları hayata döndürme rehberleri
+- 🔌 Bluetooth ve ESP8266 bağlantı örnekleri
+- 📷 QR kod okuyucu yapımı
+- 🏠 Basit ev otomasyonu projeleri
+- 📟 4x20 karakter LCD simülasyonu videoları
+- ☁️ ThingSpeak / bulut entegrasyonu
+
+> 💡 **Not:** Her blog yazısının altında ilgili **YouTube video** bağlantısı bulunmaktadır.
 
 | Proje | Açıklama |
 |---|---|
