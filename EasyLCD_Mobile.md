@@ -161,7 +161,7 @@ EasyLCD Mobile **iki farklı sürüm** olarak sunulmaktadır:
 
 EasyLCD Mobile ile ilgili tüm videolar ve detaylı blog yazıları:
 
-👉 **[Mikrobotik — EasyLCD Mobile Kategorisi](https://www.mikrobotik.com/wp2/category/easylcd_mobile/)**
+👉 <a href="https://www.mikrobotik.com/wp2/category/easylcd_mobile/" target="_blank">Mikrobotik — EasyLCD Mobile Kategorisi</a>
 
 Bu sayfada şu konulara ulaşabilirsiniz:
 
