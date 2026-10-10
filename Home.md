@@ -1,6 +1,10 @@
 # Easy OLED Project - Ana Sayfa
 
-Easy OLED, ekran entegrasyon süreçlerini kolaylaştırmak ve test aşamalarını hızlandırmak amacıyla geliştirilmiş, **ticari olmayan (Non-Commercial)** açık kaynaklı bir elektronik modül projesidir.
+Easy OLED, ekran entegrasyon süreçlerini kolaylaştırmak ve test aşamalarını hızlandırmak amacıyla geliştirilmiş, **ticari olmayan (Non-Commercial)** açık kaynaklı bir projedir. Bu projeyle OLED, TFT, HMI ekranlar yerine Android 6+ ESKİ TELEFONLARINIZI kullanabilirsiniz.
+
+Ayrıca benzer şekilde çalışan EASYLCD_MOBILE projesi de burada bulunmaktadır. Bu proje ise HD44780 uyumlu 4x20 4 satır 20 karakterlik LCD ekran yerine Android 2.3.6 dan itibaren son versiyon android telefonlara kadar destekler. ESKİ ANDROID TELEFONLARINIZI 4x20 karakter lcd olarak kullanabilirsiniz. 
+burada 2 versiyon vardır. v1.0 ve v2.0. 
+v1 android 2.3.6 versiyonundan android 6.0 a kadar destekler. V2 versiyonu ise Android 6+ destekler. 
 
 ---
 ## Documentation
