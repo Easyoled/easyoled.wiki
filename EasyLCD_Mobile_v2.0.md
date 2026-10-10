@@ -348,7 +348,7 @@ bt.println("ESPGO " + url);
 
 ## 🔗 İlgili Sayfalar
 
-- [EasyLCD Mobile v1.0](EasyLCD-Mobile) — Android 2.3.6 – 5.1 için
+- [EasyLCD Mobile v1.0](EasyLCD_Mobile) — Android 2.3.6 – 5.1 için
 - [Home](Home)
 - [Mikrobotik Blog — EasyLCD Mobile](https://www.mikrobotik.com/wp2/category/easylcd_mobile/)
 
