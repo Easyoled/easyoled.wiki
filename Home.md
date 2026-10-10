@@ -28,6 +28,7 @@ Easy OLED, ekran entegrasyon süreçlerini kolaylaştırmak ve test aşamaların
 
 | Proje | Açıklama |
 |---|---|
+| [**EasyLCD Mobile v2.0**](EasyLCD-Mobile-v2.0) | **Modern sürüm** (Android 6.0+) — Kotlin, USB-OTG, ESP/WiFi, TTS, termal uyarı |
 | [**EasyLCD Mobile**](EasyLCD-Mobile) | Eski Android telefonları karakter LCD'ye dönüştürür → [Blog kategorisi](https://www.mikrobotik.com/wp2/category/easylcd_mobile/) |
 | [**EasyLCD Mobile**](EasyLCD_Mobile) | Eski Android telefonları karakter LCD'ye dönüştürür |
 | [**EasyLCD Modülü**](https://www.mikrobotik.com/wp2/2021/10/31/easylcd-modulu-acik-kaynak-olarak-paylasiliyor/) | HD44780 uyumlu seri LCD sürücü (donanım) |
