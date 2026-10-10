@@ -33,6 +33,7 @@
 
 **İlgili Projeler**
 - [EasyLCD Mobile](EasyLCD_Mobile)
+- [EasyLCD Mobile](EasyLCD_Mobile)
 
 ---
 
