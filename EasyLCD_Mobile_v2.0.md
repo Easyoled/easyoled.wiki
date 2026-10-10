@@ -48,7 +48,7 @@
 
 ## 📥 İndirme
 
-En son sürüm: [Releases — easylcd-mobile-v2.0.0](https://github.com/Easyoled/easyoled/releases/tag/easylcd-mobile-v2.0.0)
+En son sürüm: [Releases — easylcd-mobile-v2.0.0](En son sürüm: [Releases — easylcd_mobile_v2.0.0](https://github.com/Easyoled/easyoled/releases/tag/easylcd_mobile_v2.0.0))
 
 | Dosya | Açıklama |
 |---|---|
