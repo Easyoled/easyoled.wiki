@@ -205,6 +205,7 @@ Bu sayfada şu konulara ulaşabilirsiniz:
 
 ## 📌 İlgili Sayfalar
 
+- [EasyLCD_Mobile_v2.0](EasyLCD_Mobile_v2.0)
 - [Home](Home)
 - [Installation](Installation)
 - [Python Setup](Python-Setup)
