@@ -76,13 +76,13 @@ EasyLCD Mobile, EasyLCD modülü ile **aynı komut setini** kullanır. Arduino'd
 
 | Komut | Açıklama |
 |---|---|
-| `1,1,Metin` | 1. satıra yaz |
-| `2,1,Metin` | 2. satıra yaz |
-| `3,1,Metin` | 3. satıra yaz |
-| `4,1,Metin` | 4. satıra yaz |
-| `CLR` | Ekranı temizle |
-| `BL,1` | Arka ışığı aç |
-| `BL,0` | Arka ışığı kapat |
+| `LCDWR 1,1,Metin` | 1. satıra yaz |
+| `LCDWR 2,1,Metin` | 2. satıra yaz |
+| `LCDWR 3,1,Metin` | 3. satıra yaz |
+| `LCDWR 4,1,Metin` | 4. satıra yaz |
+| `LCDDD` | Ekranı temizle |
+| `LCDBL 1` | Arka ışığı aç |
+| `LCDBL 0` | Arka ışığı kapat |
 | `BARRD` | QR/Barkod oku (v3+) |
 
 > 📖 **Tam komut seti** için [EasyLCD modülü blog yazısına](https://www.mikrobotik.com/wp2/2018/06/27/easylcd-hd44780-uyumlu-karakter-lcd-seri-modul/) bakın.
@@ -98,12 +98,12 @@ void setup() {
   bt.begin(9600);
   delay(500);
   
-  bt.println("CLR");                          // Ekranı temizle
-  bt.println("1,1,Merhaba Dunya");            // 1. satıra yaz
-  bt.println("2,1,Sicaklik: 25.5 C");         // 2. satıra yaz
-  bt.println("3,1,Nem: 60%");                 // 3. satıra yaz
-  bt.println("4,1,Durum: OK");                // 4. satıra yaz
-  bt.println("BL,1");                         // Arka ışığı aç
+  bt.println("LCDDD");                          // Ekranı temizle
+  bt.println("LCDWR 1,1,Merhaba Dunya");            // 1. satıra yaz
+  bt.println("LCDWR 2,1,Sicaklik: 25.5 C");         // 2. satıra yaz
+  bt.println("LCDWR 3,1,Nem: 60%");                 // 3. satıra yaz
+  bt.println("LCDWR 4,1,Durum: OK");                // 4. satıra yaz
+  bt.println("LCDBL 1");                         // Arka ışığı aç
 }
 
 void loop() {
@@ -129,14 +129,14 @@ EasyLCD Mobile **iki farklı sürüm** olarak sunulmaktadır:
 - ⚠️ Android 10+ üzerinde depolama kısıtlamaları yaşanabilir
 - ✅ **Şu an indirilebilir**
 
-### v2.0 — Modern Android (6.0+) — Gelecek
+### v2.0 — Modern Android (6.0+) — HAZIR.
 
 - **Android Studio (Kotlin)** ile yeniden yazılacak
 - **Minimum SDK: 23** (Android 6.0 Marshmallow)
 - SAF (Storage Access Framework) ile tam depolama erişimi
 - Modern Bluetooth izinleri (Android 12+ desteği)
 - Yeni Material Design arayüz
-- ⏳ Henüz yayınlanmadı
+- ⏳ YAYINLANDI.
 
 > 📌 **Not:** v2.0 **Android 6.0 ve üzeri** cihazları hedefler.
 > Android 5.0 (Lollipop) üzerinde çalışıp çalışmadığı **test edilmemiştir** —
