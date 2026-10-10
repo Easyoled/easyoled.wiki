@@ -5,7 +5,7 @@
 > 🎯 **v1.0'dan farkı nedir?**
 > v1.0 MIT App Inventor ile geliştirildi ve Android 2.3.6'ya kadar iniyordu. v2.0 Kotlin + Android Studio ile **sıfırdan** yazıldı, **Android 6.0+** hedefliyor. Aynı donanım (HC-05 / FT232RL) ile çalışır ve **aynı komut yapısını** kullanır; ama daha hızlı, daha stabil ve daha zengin.
 
-> 📱 **Eski telefonunuz Android 5 veya altı mı?** → [EasyLCD Mobile v1.0](EasyLCD-Mobile) sayfasına bakın.
+> 📱 **Eski telefonunuz Android 5 veya altı mı?** → [EasyLCD Mobile v1.0](EasyLCD_Mobile) sayfasına bakın.
 
 ---
 
@@ -52,9 +52,9 @@ En son sürüm: [Releases — easylcd-mobile-v2.0.0](En son sürüm: [Releases �
 
 | Dosya | Açıklama |
 |---|---|
-| `easylcd-mobile-v2.0.0.apk` | Android kurulum dosyası (imzalı) |
+| `easylcd_mobile_v2.0.0.apk` | Android kurulum dosyası (imzalı) |
 
-> 💡 **Kaynak kod:** [github.com/Easyoled/easyoled](https://github.com/Easyoled/easyoled) → `easylcd-mobile-v2/`
+> 💡 **Kaynak kod:** [github.com/Easyoled/easyoled](https://github.com/Easyoled/easyoled) → `EasyLCD_Mobile_v2.0.0/`
 
 ---
 
