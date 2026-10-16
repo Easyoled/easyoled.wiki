@@ -396,4 +396,71 @@ Ayrıntılı liste → [Special Characters](Special-Characters)
 
 ---
 
+---
+
+## 📟 EasyLCD Mobile
+
+> 💡 **Not:** Bu bölüm, aynı repoda 2. proje olarak yer alan [EasyLCD Mobile](EasyLCD_Mobile_v2.0) içindir. Detaylı SSS için → [EasyLCD v2.0 Wiki](EasyLCD_Mobile_v2.0)
+
+### ❓ Hangi sürümü indirmeliyim? (v1.0 vs v2.0)
+
+**Cevap:**
+
+| Telefonun Android Sürümü | Önerilen |
+|--------------------------|----------|
+| 2.3.6 – 5.1 | **v1.0** |
+| 6.0+ | **v2.0** ⭐ |
+
+**Sürümünü öğrenmek için:** Ayarlar → Telefon Hakkında → Android Sürümü
+
+---
+
+### ❓ EasyLCD Mobile açılmıyor / ekranda yazı çıkmıyor?
+
+**Cevap:** Sırayla kontrol et:
+1. **Bağlantı kuruldu mu?** Bluetooth / USB menüsünden cihaz seçili olmalı
+2. **Arduino'dan komut geliyor mu?** — `LCDDD` ile temizleme + `LCDWR 1,1-Merhaba` gönder
+3. **Satır / sütun doğru mu?** — Format: `LCDWR <satır>,<sütun>-<metin>` (satır 1-4, sütun 1-20)
+4. **Baud rate uyumsuz mu?** — Arduino `9600`, uygulama otomatik ayarlar
+
+Detaylı: [v2.0 Wiki](EasyLCD_Mobile_v2.0)
+
+---
+
+### ❓ EasyLCD Mobile USB-OTG ile çalışıyor mu?
+
+**Cevap:** **v2.0'da evet.** v1.0'da USB-OTG **yok** (sadece Bluetooth). Desteklenen çipler EasyOLED ile aynı: FT232RL / CH340 / CP2102.
+
+---
+
+### ❓ Komut yapısı EasyOLED ile aynı mı?
+
+**Cevap:** **Hayır, farklı proje.** EasyLCD Mobile, HD44780 uyumlu **karakter LCD** komutlarını kullanır:
+- `LCDWR <satır>,<sütun>-<metin>` — yazı
+- `LCDDD` — ekran temizle
+- `LCDBL <seviye>` — arka ışık
+- `LCDSC` — özel karakter tanımla
+
+EasyOLED ise `TEXT`, `RECT`, `SLIDER` gibi grafiksel HMI komutları kullanır. **Karıştırmayın.**
+
+Detaylı komut seti: [v2.0 Wiki — Komutlar](EasyLCD_Mobile_v2.0)
+
+---
+
+### ❓ TTS (sesli okuma) nasıl çalışıyor?
+
+**Cevap:** v2.0'da satır bazlı sesli okuma yapılabilir. v1.0'da **TTS yok**.
+
+Detaylı: [v2.0 Wiki — TTS](EasyLCD_Mobile_v2.0)
+
+---
+
+### 📚 Daha Fazla EasyLCD Sorunuz mu Var?
+
+| Konu | Sayfa |
+|------|-------|
+| **v2.0 SSS (modern)** | [EasyLCD_Mobile_v2.0](EasyLCD_Mobile_v2.0) |
+| **v1.0 SSS (eski)** | [EasyLCD_Mobile](EasyLCD_Mobile) |
+| **Donanım (PCB modülü)** | [mikrobotik.com](https://www.mikrobotik.com/wp2/2021/10/31/easylcd-modulu-acik-kaynak-olarak-paylasiliyor/) |
+
 *Son güncelleme: 2026-10-17*
