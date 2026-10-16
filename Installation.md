@@ -13,9 +13,12 @@ kapsar.
 | Android sürümü | 6.0 (Marshmallow) ve üzeri |
 | Depolama | ~50 MB (uygulama + sahneler) |
 | Bluetooth | SPP (Serial Port Profile) destekli |
+| USB-OTG | FT232RL / CH340 / CP2102 (opsiyonel, kablolu alternatif) |
 | İnternet | Hava durumu, LINKS, internet radyosu için |
 | Kamera | QR kod okuma için (opsiyonel) |
 | Mikrofon | Internal VU metre için (opsiyonel) |
+| Konum servisi | GPS sensörü için (opsiyonel) |
+| Fiziksel aktivite | Adım sensörü için (opsiyonel, Android 10+) |
 
 **Not:** Android 6-9'da depolama erişimi doğrudan verilir. Android
 10+'ta klasör seçici (SAF) üzerinden yapılır — her ikisi de sorunsuz
@@ -30,8 +33,8 @@ kapsar.
 En son sürümü [GitHub Releases](https://github.com/Easyoled/easyoled/releases)
 sayfasından indir. Sayfada en üstte yer alan sürüm her zaman günceldir.
 
-- **`EasyOLED-v3.0.0.apk`** → telefona doğrudan kurulur
-- Dosya boyutu: ~18 MB
+- **`EasyOLED-v3.5.0.apk`** → telefona doğrudan kurulur
+- Dosya boyutu: ~19 MB
 
 ### 2. Bilinmeyen kaynak iznini aç
 
@@ -67,14 +70,21 @@ kullanıldığı aşağıda açıklanmıştır.
 
 ### 📁 Depolama Erişimi
 
-| Android | Yöntem | Ne için |
+| Android | İzin | Ne için |
 |---|---|---|
-| 6.0 – 9.0 | Doğrudan `READ/WRITE_EXTERNAL_STORAGE` | `oledresim/` klasörünü oku/yaz |
-| 10.0+ | **SAF** (Storage Access Framework) | Sen seçersin, uygulama senin izninle erişir |
+| 6.0 – 9.0 | `READ_EXTERNAL_STORAGE` + `WRITE_EXTERNAL_STORAGE` | `oledresim/` klasörünü oku/yaz |
+| 10.0 – 12.0 | `READ_EXTERNAL_STORAGE` (maxSDK 32) + **SAF** | MediaStore taraması + kullanıcı seçer |
+| 13.0+ | `READ_MEDIA_AUDIO` + **SAF** | Müzikleri MediaStore'dan listele |
 
 **SAF nedir?** Android 10'dan itibaren uygulamalar doğrudan dış depolamaya
 erişemez. EasyOLED ilk açılışta senden bir **klasör seçmeni** ister.
 Bu klasör uygulamanın tüm dosyalarını (resim, font, sahne) tutacağı yerdir.
+
+> 💡 **MediaStore Nedir?** Android, cihazdaki tüm medya dosyalarını (müzik,
+> video, resim) otomatik olarak indeksler. EasyOLED v3.5 itibarıyla müzik
+> listesi için **klasör taraması yapmaz**; MediaStore API'sini kullanır.
+> Bu sayede müzikler hangi klasörde olursa olsun (SD kart, dahili hafıza,
+> Downloads, Music) otomatik listelenir.
 
 ### 📶 Bluetooth
 
@@ -86,6 +96,17 @@ Bu klasör uygulamanın tüm dosyalarını (resim, font, sahne) tutacağı yerdi
 Bluetooth izni Arduino ile HC-05 / HC-06 üzerinden veri alışverişi için
 zorunludur. **Konum izni istemez** (Android 12+).
 
+### 🔌 USB-OTG
+
+USB-OTG ile kablolu bağlantı kullanacaksan (FT232RL / CH340 / CP2102),
+ilk bağlantıda Android cihazı tanıman için **USB izni** dialogu açar.
+**"İzin ver"** dedikten sonra bir daha sormaz.
+
+> 💡 **Bluetooth kapalıysa ne olur?** Menüden **Bluetooth Bağlantısı**'na
+> bastığında Bluetooth kapalıysa, uygulama sana **"Bluetooth'u açmak ister
+> misiniz?"** diye sorar → **Aç** dediğinde sistem izin ekranı gelir →
+> onayladığında cihaz listesi açılır.
+
 ### 📷 Kamera (opsiyonel)
 
 Sadece **QR kod okuma** özelliğini kullanacaksan gerekir. Kullanmazsan
@@ -96,6 +117,33 @@ izin vermesen de uygulama sorunsuz çalışır.
 Sadece **Internal VU metre** (müzik çalarken barların hareket etmesi)
 için gerekir. Android güvenlik kuralı gereği ses çıkışını yakalamak için
 `RECORD_AUDIO` izni şarttır. Kayıt yapılmaz — sadece dalga formu okunur.
+
+### 🔊 Ses Kontrolü
+
+`MODIFY_AUDIO_SETTINGS` izni, **donanım ses tuşlarının** (yan tuşlar)
+uygulama içinde müzik ses seviyesini kontrol edebilmesi için verilir.
+Özellikle **Huawei / Honor** cihazlarda ses seviyesi kontrolü için
+gereklidir.
+
+### 📍 Konum Servisi (opsiyonel, v3.5 yeni)
+
+Telefon sensörleri arasında **GPS** kullanacaksan gerekir. İzinler:
+
+- `ACCESS_FINE_LOCATION` (hassas konum — GPS)
+- `ACCESS_COARSE_LOCATION` (yaklaşık konum — ağ tabanlı)
+
+**Kullanım:** `SENSOR_START,gps,1000` komutuyla GPS verisi okunur.
+
+> ⚠️ **Konum kapalıysa:** `SENSOR_START,gps` komutu `ERR:GPS_LOCATION_OFF`
+> hatası verir. Menüden **Ayarlar → Konum** açabilir veya `GPS_ENABLE`
+> komutu ile sistem ayarlarına yönlendirilebilirsin.
+
+### 🏃 Fiziksel Aktivite (opsiyonel, v3.5 yeni, Android 10+)
+
+Telefon sensörleri arasında **adım sayacı** kullanacaksan gerekir.
+`ACTIVITY_RECOGNITION` izni olmadan adım verisi alınamaz.
+
+**Kullanım:** `SENSOR_START,step,1000` komutuyla adım verisi okunur.
 
 ---
 
@@ -123,13 +171,17 @@ oluştur:
 
 **Adım 1 — Programı aç**
 
-Uygulama ilk açılışta **3 izin** ister (bildirim şeklinde sırayla çıkar):
+Uygulama ilk açılışta **birden fazla izin** ister (bildirim şeklinde sırayla çıkar):
 
 1. **Depolama / Dosyalar** → **İzin Ver**
 2. **Bluetooth** → **İzin Ver**
 3. **Kamera** (opsiyonel) → **İzin Ver** veya **Reddet**
+4. **Mikrofon** (opsiyonel, VU metre) → **İzin Ver** veya **Reddet**
+5. **Konum** (opsiyonel, GPS) → **İzin Ver** veya **Reddet**
+6. **Fiziksel Aktivite** (opsiyonel, adım sayar) → **İzin Ver** veya **Reddet**
 
-> ⚠️ **Reddetme!** İzinleri reddedersen klasör seçici açılmaz.
+> ⚠️ **Reddetme!** İlk iki izni (Depolama + Bluetooth) reddedersen klasör
+> seçici açılmaz veya bağlantı kurulamaz. Diğerleri opsiyoneldir.
 
 **Adım 2 — Klasör seçici açılır**
 
@@ -199,8 +251,14 @@ oledresim/
 ├── fonts/          → TTF/OTF fontlar + font.txt
 ├── radio.txt       → FM radyo uygulaması yapılandırması
 ├── radyo.m3u       → İnternet radyosu istasyon listesi
-└── scene_N.json    → SAVE_SCENE ile kaydedilen sahneler (N = 1..10)
+└── scene_N.json    → SAVE_SCENE ile kaydedilen sahneler (N = 0..9)
 ```
+
+> 💡 **v3.5 — Müzik klasörü zorunlu değil!** Önceki sürümlerde müzikler
+> belirli bir klasörde (örn. `Music/`) olmak zorundaydı. Artık **MediaStore
+> API** kullanıldığı için müzikler hangi klasörde olursa olsun otomatik
+> listelenir. Filtre: dosya uzantısı (mp3, m4a, aac, wav, flac, ogg, opus) +
+> 10 saniyeden uzun + `IS_MUSIC != 0` işareti.
 
 #### Neden Bu Yapı?
 
@@ -342,27 +400,58 @@ RADIO_LOAD,1,50,50,200,200,radyo.m3u,-1,0
 
 ### 💾 scene_N.json — Sahne Yedekleri (Kök)
 
-`SAVE_SCENE,N` komutuyla kaydedilir, `RESTORE_SCENE,N` ile geri yüklenir. N = 1..10.
+`SAVE_SCENE,N` komutuyla kaydedilir, `RESTORE_SCENE,N` ile geri yüklenir. N = 0..9.
 
 **Örnek dosyalar:**
 ```
 oledresim/
+├── scene_0.json     → SAVE_SCENE,0
 ├── scene_1.json     → SAVE_SCENE,1
-├── scene_2.json     → SAVE_SCENE,2
-└── scene_10.json    → SAVE_SCENE,10
+└── scene_9.json     → SAVE_SCENE,9
 ```
 
 **İçerik:** Tüm sayfaların nesneleri + arka plan renkleri + arka plan resim dosya adları.
 
 **Neden kökte?** Komut sadece slot numarası alır. Dosya adı **otomatik** üretilir (`scene_<N>.json`).
 
-> ⚠️ **Silme uyarısı:** `scene_N.json` dosyalarını **dosya yöneticisinden elle silmek**, kaydedilmiş sahneleri kaybettirir. Uygulama üzerinden yönetmek (üzerine yazmak) daha güvenlidir.
+> ⚠️ **ÖNEMLİ — İki telefon arasında `scene_x.json` KOPYALAMAYIN!**
+>
+> Android'in **SAF (Storage Access Framework)** sistemi, kopyalanan
+> `scene_0.json` … `scene_9.json` dosyalarının **hepsini aynı sahne**
+> gibi görür. Sebep: dosya izinleri ve paylaşılan URI bilgisi
+> (sharedprefs) yeni telefonda **eşleşmez**. Sonuç: hangi slotu
+> çağırırsan çağır, hep aynı sahne yüklenir — üstelik 0-9 arası slotların
+> **hepsi aynı veriyi** gösterir.
+>
+> **Çözüm:** `scene_x.json` dosyalarını **kopyalamayın**. Yeni telefonda
+> sahneleri **tekrar** `SAVE_SCENE` ile kaydedin.
+>
+> ✅ **Diğer tüm dosyalar kopyalanabilir:** `images/`, `icons/`,
+> `fonts/`, `radio.txt`, `radyo.m3u`, `font.txt` — bunlar sorunsuz
+> taşınır. Sadece `scene_x.json` dosyaları bu kuralın dışındadır.
+>
+> 💡 **Neden böyle?** SAF, kullanıcı izniyle klasör erişimi verir. Bu
+> izin **her cihaz için ayrı** kaydedilir. Kopyalanan JSON dosyaları yeni
+> cihazda eski cihazın URI bilgisine referans verdiği için karışıklık
+> çıkar. Uygulama `SAVE_SCENE` ile yazınca izinler güncel cihaza göre
+> sıfırdan oluşturulur.
+
+> 💡 **v3.5 Yenilik:** Menüden **Sahne Geri Yükle**'ye bastığında 0-9
+> arası slotları **renkli liste** olarak görebilirsin. Dolu slotlar
+> siyah, boş slotlar gri görünür. Her satırda dosya boyutu ve son
+> değişiklik tarihi yazar.
 
 ---
 
 ## 🚀 İlk Çalıştırma Adımları
 
 Klasör seçimi tamamlandıktan sonra Arduino ile test etmeye hazırsın.
+
+### Bağlantı Seçenekleri
+
+**Seçenek A — Bluetooth (HC-05 / HC-06)**
+
+**Seçenek B — USB-OTG (FT232RL / CH340 / CP2102)** ← v3.5 yeni
 
 ### Adım 1 — Arduino'suz Test
 
@@ -371,10 +460,10 @@ komutlarını beklemek zorunda değilsin:
 
 1. Uygulamayı aç
 2. Sağ üstteki **☰ menü**'ye bas
-3. **Bluetooth** → cihaz seç (bağlanmasa da sahne kalır)
+3. **Bluetooth** veya **USB** → cihaz seç (bağlanmasa da sahne kalır)
 4. Komut göndermek istersen başka bir terminal uygulaması kullan
 
-### Adım 2 — HC-05 Eşleştirme
+### Adım 2A — HC-05 Bluetooth Eşleştirme
 
 EasyOLED **sadece sistemde kayıtlı Bluetooth cihazlarını** listeler.
 
@@ -384,6 +473,21 @@ EasyOLED **sadece sistemde kayıtlı Bluetooth cihazlarını** listeler.
 4. Eşleştirme tamamlanınca **Ayarlar**'a dön
 
 Artık EasyOLED menüsünden **Bluetooth** dediğinde HC-05 listede görünecektir.
+
+> 💡 **Bluetooth kapalıysa ne olur?** Menüden **Bluetooth Bağlantısı**'na
+> bastığında Bluetooth kapalıysa uygulama sana **"Bluetooth'u açmak ister
+> misiniz?"** diye sorar. **Aç** dediğinde sistem izni gelir, onayladığında
+> cihaz listesi açılır.
+
+### Adım 2B — USB-OTG Bağlantı (v3.5 yeni)
+
+1. USB-OTG kablosunu telefona tak
+2. FT232RL / CH340 / CP2102 modülünü kabloya tak (Arduino'ya bağlı olmalı)
+3. EasyOLED **☰ menü** → **USB Bağlantısı**
+4. Sistemde **USB izni dialogu** açılır → **İzin ver**
+5. Cihaz listesinden Arduino'nu seç → **USB Bağlandı** mesajı görünür
+
+> 💡 **Menü rengi yeşile döner** → bağlantı kuruldu.
 
 ### Adım 3 — İlk Komut
 
@@ -398,7 +502,7 @@ void setup() {
   Serial.begin(9600);
   bt.begin(9600);           // HC-05 UART hızı
   delay(500);
-  
+
   // Ekrana "Merhaba EasyOLED" yaz
   bt.println("TEXT,1,Merhaba EasyOLED,50,100,32,#FFFFFF,LEFT");
   bt.println("PING");
@@ -414,6 +518,32 @@ void loop() {
 
 **Beklenen sonuç:** EasyOLED ekranında **Merhaba EasyOLED** yazısı
 görünür ve menü rengi **yeşile** döner (bağlantı kuruldu).
+
+### Adım 4 — v3.5 Yeniliklerini Test Et (opsiyonel)
+
+**Müzik kontrolü:**
+
+```cpp
+bt.println("MEDIAPLAYER,201,300,300,120,120,#FF0000,#333333,0,0");
+bt.println("MP_MODE,201,0");     // MP3 modu
+bt.println("MP_PLAY,201");       // Çalmaya başla
+// Yanıt: ACK_OK:MP_PLAY:201
+```
+
+**Işık sensörü:**
+
+```cpp
+bt.println("SENSOR_START,light,500");
+// Yanıt: ACK_OK:SENSOR_START:light:500
+// Sonra periyodik: SENSOR_DATA:light,<lux>
+```
+
+**Yuvarlak resim:**
+
+```cpp
+// x,y = MERKEZ, width = ÇAP
+bt.println("IMAGE,10,200,200,150,150,kadran.png,100,1.0,TRANSPARENT,GRAY,0,0,-1,-1,-1,0,1.0,1");
+```
 
 ---
 
@@ -458,4 +588,4 @@ Kurulum sırasında bir sorunla karşılaşırsan:
 
 ---
 
-*Son güncelleme: 2026-10-03*
+*Son güncelleme: 2026-10-17*
