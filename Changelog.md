@@ -13,13 +13,48 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır:
 
 ## [v3.5.0] — 2026
 
-**Ana odak:** Kablolu bağlantı + telefon sensörleri + modüler medya kontrolü.
+**Ana odak:** **Sayfa bazlı render optimizasyonu** + kablolu bağlantı + telefon sensörleri + modüler medya kontrolü.
 
-v3.5.0, EasyOLED'i Bluetooth'a mahkûm olmaktan çıkarır ve telefonun
-kendi donanımını (sensörler) HMI paneline dahil eder. Ayrıca medya
-kontrolü Arduino'dan tamamen yönetilebilir hale gelir.
+v3.5.0'ın **en büyük değişikliği render sisteminde**. Önceki sürümlerde
+pasif sayfalardaki nesneler güncellendiğinde bile render tetikleniyordu
+— bu özellikle çok sayfalı projelerde CPU'yu yoruyordu. v3.5'te her
+nesne hangi sayfada olduğunu bilir; sadece **aktif sayfadaki nesneler
+çizilir**. Ayrıca kablolu USB bağlantı, telefon sensörleri ve modüler
+medya kontrolü eklendi.
 
 ### ✨ Eklenenler
+
+#### 🎨 Render Sistemi — Sayfa Bazlı Optimizasyon (v3.5'in Ana Değişikliği)
+
+**Sorun (v3.0 ve öncesi):**
+- Arduino arka plandaki bir sayfayı güncellediğinde (`UPDATE` komutu), uygulama aktif sayfa fark etmeksizin render tetikliyordu
+- Çok sayfalı projelerde bu boşuna CPU harcamasına neden oluyordu
+- Timer'lı nesneler (DCLOCK, Clock, ScrollText, Gif) her sayfada ayrı ayrı çiziliyordu
+
+**Çözüm (v3.5):**
+- **`GraphicObject.pageIndex`** — her nesne hangi sayfada olduğunu bilir (runtime, JSON'a yazılmaz)
+- **`RenderManager.markDirtyForObject(obj, rect)`** — yeni API:
+  - Aktif sayfadaki nesne → normal çizim
+  - Pasif sayfadaki nesne → **hiçbir şey yapmaz** (veri güncellenir, sadece çizim atlanır)
+- **Timer'lı nesneler** (DCLOCK, Clock, ScrollText, Gif) kendi `onRedraw` callback'lerinde sayfa kontrolü yapar
+  - Önceden: her sayfada render
+  - Sonrası: sadece kendi sayfası aktifse render
+- **`mute()` / `unmute()` mekanizması** — `UPDATE` case'i hedef nesnenin pasif sayfada olduğunu tespit ederse render'ı susturur; işlem bitince geri açar
+
+**Sayfa geçiş davranışı:**
+- Kullanıcı pasif sayfaya geçtiğinde `redrawActivePage()` tam çizim yapar
+- Böylece veri kaybı olmaz — sadece pasif sayfada boşuna çizim yapılmaz
+
+**Sonuç:**
+- Arka plandaki sayfalar çizim yapmadığı için **CPU tasarrufu**
+- Timer'lı nesneler artık sayfa dışındayken çalışmaya devam eder ama çizmez
+- Çok sayfalı projelerde gözle görülür performans artışı
+- Mark Dirty Render (v3.0) + sayfa bazlı optimizasyon (v3.5) birlikte çalışır
+
+**İlgili dosyalar:**
+- `OledController.kt` — `pageIndex` ataması (`addObject`, `addObjectToPage`)
+- `RenderManager.kt` — `markDirtyForObject`, `markDirtyForObjectCircle`, `mute`/`unmute`
+- `MainActivity.kt` — `refreshOnRedrawFor` (timer'lı nesnelere taze callback), `reactivateTimersForAllPages`
 
 #### 🔌 USB-OTG Desteği
 
@@ -87,13 +122,8 @@ kontrolü Arduino'dan tamamen yönetilebilir hale gelir.
   - Formül: `width / 10`, sınırlar min 14px / max 72px
   - Örn. width=400 → 40px, width=120 → 14px
 
-#### 🚀 Performans & Uyumluluk
+#### 🚀 Uyumluluk & Kullanılabilirlik
 
-- **Sayfa bazlı render optimizasyonu**
-  - `GraphicObject.pageIndex` — her nesne hangi sayfada olduğunu bilir
-  - `RenderManager.markDirtyForObject(obj, ...)` — aktif olmayan sayfadaki nesne güncellense bile çizim atlanır
-  - Timer'lı nesneler (DCLOCK, Clock, ScrollText, Gif) sayfa kontrolü ile render eder
-  - `mute()` / `unmute()` — UPDATE sırasında pasif sayfa render'ı susturur
 - **Menüden sahne restore**
   - 0-9 slot listesi, renk kodlu (siyah = dolu, gri = boş)
   - Her satırda dosya boyutu + tarih
