@@ -1,18 +1,149 @@
-# Examples
+# Örnek Projeler
 
-Bu sayfa **5 tam çalışan proje** içerir. Her biri farklı bir EasyOLED
-özelliğini gösterir ve Arduino kodunu içerir.
+Bu sayfa **5 tam çalışan proje** içerir. Ancak önce projenin **temel felsefesini** anlamak kritik:
 
-| # | Proje | Öne Çıkan Özellik |
-|---|---|---|
-| 1 | [Sıcaklık Göstergesi](#1-sıcaklık-göstergesi) | THERM + LINK + TIMER |
-| 2 | [VU Metre](#2-vu-metre) | SEGMENTBAR + VU_SOURCE |
-| 3 | [İnternet Radyosu](#3-i̇nternet-radyosu) | RADIO_LOAD + QR + MEDIAPLAYER |
-| 4 | [Kadran + İbre](#4-kadran--ibre) | IMAGE + NEEDLE + UPDATE |
-| 5 | [Buton Paneli](#5-buton-paneli) | BTN + ACTION_BTN + PAGE + GROUP |
+---
 
-> 💡 **Her örnek bağımsız çalışır.** Kopyala-yapıştır ile Arduino'na yükle,
-> HC-05 üzerinden EasyOLED'e bağlan, çalışır.
+## 🎯 EasyOLED'in İş Bölümü
+
+Diğer HMI çözümlerinden (OLED, TFT, Nextion vb.) **temel farkımız**:
+
+| Klasik Yaklaşım (OLED/TFT/Nextion) | EasyOLED Yaklaşımı |
+|---|---|
+| Arduino hem **tasarlar** hem **veri** gönderir | Arduino **sadece veri** gönderir |
+| Ekran kütüphanesi gerekir (Adafruit_SSD1306, TFT_eSPI vb.) | **Kütüphane gerekmez** |
+| Her nesne için ayrı kod | Nesneler Design'da tanımlı |
+| Renk/pozisyon değişikliği için yeniden derleme | `SETSTATE` ile canlı değişiklik |
+| RAM/Flash sınırı (UNO'da zor) | Arduino'da sadece veri |
+
+### 📌 Neden Kütüphane Gerekmez?
+
+**Geleneksel ekranlarda:**
+```
+Arduino → Kütüphane (Adafruit_SSD1306) → I2C/SPI → Fiziksel Ekran
+         ↑ Burada sürücü, framebuffer, font yönetimi Arduino'da
+```
+
+**EasyOLED'de:**
+```
+Tasarım:  EasyOLED Design (PC) → .json → Telefon
+Veri:     Arduino → Serial (BT/USB) → EasyOLED → Ekran
+                    ↑ Sadece UPDATE/SETSTATE
+```
+
+Yani **tüm ekran işi telefondadır** — Arduino sadece değişen değeri yollar.
+UNO'nun 2 KB RAM'i bile yeterli çünkü hiçbir görsel veri tutulmaz.
+
+### 🎨 Tasarım Nerede Yapılır?
+
+Tüm görsel tasarım **EasyOLED Design** programında yapılır:
+
+1. PC'de EasyOLED Design aç
+2. Nesneleri sürükle-bırak ile yerleştir (TEXT, GAUGE, BTN, SLIDER...)
+3. Her nesneye **benzersiz bir ID** ver (örn. termometre → id=10)
+4. `.json` olarak kaydet
+5. Telefona aktar → `RESTORE_SCENE` veya `SAVE_SCENE`
+
+**Arduino artık bu tasarımı bilmez.** Sadece **ID'lerle** konuşur:
+
+```
+Arduino → "UPDATE,10,22.5"     → Termometre 22.5°C göster
+Arduino → "UPDATE,20,45"       → İbre 45° döndür
+Arduino → "SETSTATE,5,color,#FF0000"  → Butonu kırmızı yap
+```
+
+### ⚡ Arduino'nun Rolü Nedir?
+
+Arduino'nun **yapacağı 4 şey**:
+
+| # | Görev | Komutlar |
+|---|-------|----------|
+| 1 | **Veri gönder** | `UPDATE`, `U`, `WAVE_DATA` |
+| 2 | **Kalıcı değişiklik** | `SETSTATE` (renk, pozisyon, boyut) |
+| 3 | **Kontrol komutu** | `MP_PLAY`, `VU_START`, `SENSOR_START`, `BG_COLOR` |
+| 4 | **Olay yakala** | `BTN_CLICK`, `SLIDER_CHANGE`, `RADIO_CHANGE` (dinle) |
+
+**Arduino YAPMAZ:**
+- ❌ Nesne oluşturma (`TEXT,1,...`, `GAUGE,5,...`, `BTN,10,...`)
+- ❌ Sürükle-bırak tasarım
+- ❌ Font yönetimi
+- ❌ Resim/GIF yükleme
+
+---
+
+## 🔄 İki Çalışma Modu
+
+EasyOLED'de **iki farklı tasarım yaklaşımı** vardır:
+
+### Mod 1 — PC Tasarım (Önerilen, Kalıcı)
+
+```
+┌──────────────────────────────────────────────────┐
+│  1. PC'de EasyOLED Design                        │
+│     → Tüm nesneleri yerleştir                    │
+│     → JSON olarak kaydet                         │
+│                                                  │
+│  2. Telefona aktar (USB / cloud / dosya)         │
+│     → RESTORE_SCENE,0 ile yükle                  │
+│     → SAVE_SCENE,0 ile kalıcı kaydet             │
+│                                                  │
+│  3. Arduino sadece veri gönderir                 │
+│     → UPDATE,10,22.5                             │
+│     → MP_PLAY,201                                │
+└──────────────────────────────────────────────────┘
+```
+
+**Avantaj:** Tasarım sürüm kontrolü altında, tekrar kullanılabilir, telefon değişse bile aynı görünüm.
+
+### Mod 2 — Arduino ile Geçici Değişiklik (Hızlı Test)
+
+Bazı durumlarda **küçük bir değişikliği hemen test etmek** isteyebilirsin:
+
+- "Buton kırmızı olsa nasıl olur?"
+- "Termometre 50°C'de kırmızı olsun mu?"
+
+**İki yol var:**
+
+**A) Design'da düzelt + yeniden yükle:**
+```
+1. Design'da rengi değiştir
+2. Yeni .json'u telefona aktar
+3. RESTORE_SCENE ile yeniden yükle
+```
+
+**B) Arduino'dan SETSTATE ile geçici müdahale:**
+```
+Arduino → "SETSTATE,10,color,#FF0000"   → Termometre kırmızı
+Arduino → "SETSTATE,10,textSize,48"     → Yazıyı büyüt
+```
+
+**Kalıcı olması istiyorsan:**
+```
+1. Arduino → SETSTATE gönder
+2. Gözle kontrol et (ekranda)
+3. Beğendiysen → Arduino'dan SAVE_SCENE,N gönder
+4. Design'da da aynı değeri güncelle (senkron için)
+```
+
+**Ama unutma:** Kalıcı tasarım Design'da tutulur. Arduino sadece **test/geçici** için kullanılır.
+
+---
+
+## 📚 Bu Sayfadaki Örnekler
+
+Tüm örnekler **Mod 1** (Design + Veri) mantığıyla yazılmıştır. Her örnek 3 bölümden oluşur:
+
+1. **🎨 Design Tarafı** — EasyOLED Design'da ne yapılır (kısa)
+2. **⚡ Arduino Tarafı** — Arduino ne gönderir/dinler
+3. **🔍 Püf Noktaları** — Pratik öneriler
+
+| # | Proje | Öne Çıkan |
+|---|-------|-----------|
+| 1 | [Sıcaklık Göstergesi](#1-sıcaklık-göstergesi) | UPDATE + SETSTATE (kritik renk) |
+| 2 | [VU Metre](#2-vu-metre) | VU_START/STOP + MP_* kontrol |
+| 3 | [İnternet Radyosu](#3-i̇nternet-radyosu) | MP_MODE + MP_PLAY + olay yakalama |
+| 4 | [Kadran + İbre](#4-kadran--ibre) | UPDATE ile angle |
+| 5 | [Akıllı Buton Paneli](#5-akıllı-buton-paneli) | SETSTATE (label) + MP kontrol + Alarm |
 
 ---
 
@@ -20,34 +151,26 @@ Bu sayfa **5 tam çalışan proje** içerir. Her biri farklı bir EasyOLED
 
 ### 🎯 Hedef
 
-LM35 veya DHT22 sensöründen okunan sıcaklığı **analog termometre +
-sayısal gösterge** olarak sun. Sıcaklık kritik seviyeyi aşarsa **renk
-kırmızıya** dönsün.
+LM35 veya DHT22'den okunan sıcaklığı **termometre + sayısal gösterge**
+olarak sun. Sıcaklık kritik seviyeyi aşınca **kırmızıya** dönsün.
 
-### 🧰 Gerekli
+### 🎨 Design Tarafı
 
-- Arduino + HC-05
-- LM35 sensör (A0'a bağlı)
-- EasyOLED `oledresim/` klasörü kurulu
+EasyOLED Design'da şu nesneleri yerleştir:
 
-### 📝 EasyOLED Komutları
+| Nesne | ID | Örnek Parametreler |
+|-------|-----|-------------------|
+| **THERM** | 10 | `cx=120, topY=60, w=50, h=220, min=0, max=50` |
+| **TEXT** | 20 | `x=240, y=180, size=72, color=#FFFF00` |
+| **TEXT** | 21 | `x=240, y=120, size=20, color=#AAAAAA` (başlık "Sıcaklık") |
 
-```cpp
-// Termometre (sayfa 0'da)
-// THERM,id,cx,topY,width,height,minVal,maxVal,currentValue,color,criticalVal,textColor,textSize,isBold
-bt.println("THERM,10,120,60,50,220,0,50,22,#00AA00,40,#FFFFFF,-1,1");
+**Design'da ekstra:** TEXT id=20'ye **LINK** ekle → `LINK,20,10,currentValue`.
 
-// Büyük sayısal gösterge (sağ tarafta)
-bt.println("TEXT,20,240,180,72,#FFFF00,CENTER");
+Kaydet → `sicaklik.json` → telefona aktar → `RESTORE_SCENE,0`
 
-// Etiket
-bt.println("TEXT,21,Sicaklik,240,120,20,#AAAAAA,CENTER");
+### ⚡ Arduino Tarafı
 
-// LINK: termometre değeri text'te görünsün
-bt.println("LINK,20,10,currentValue");
-```
-
-### 🎬 Arduino Kodu
+Arduino **sadece veri** gönderir:
 
 ```cpp
 #include <SoftwareSerial.h>
@@ -55,19 +178,16 @@ bt.println("LINK,20,10,currentValue");
 SoftwareSerial bt(10, 11);
 const int SENSOR_PIN = A0;
 
+unsigned long lastRead = 0;
+
 void setup() {
   Serial.begin(9600);
   bt.begin(9600);
   delay(500);
-  
-  // Panel nesneleri
-  bt.println("THERM,10,120,60,50,220,0,50,22,#00AA00,40,#FFFFFF,-1,1");
-  bt.println("TEXT,20,240,180,72,#FFFF00,CENTER");
-  bt.println("TEXT,21,Sicaklik,240,120,20,#AAAAAA,CENTER");
-  bt.println("LINK,20,10,currentValue");
-  
-  // Her 500ms'de sensör oku
-  bt.println("TIMER_START,1,500,0,NOP");
+
+  // ❌ NESNE OLUŞTURMA YOK — Design'da hazır
+  // ✅ Sadece kritik eşiği bildir (Design'daki default 40°C'yi 45 yap)
+  bt.println("SETSTATE,10,criticalVal,45");
 }
 
 float readTemp() {
@@ -77,40 +197,35 @@ float readTemp() {
 }
 
 void loop() {
+  if (millis() - lastRead > 500) {
+    lastRead = millis();
+
+    float temp = readTemp();
+
+    // ✅ Termometreye yeni değeri gönder
+    //    (LINK sayesinde TEXT id=20 de otomatik güncellenir)
+    bt.print("UPDATE,10,");
+    bt.println(temp, 1);
+
+    // ✅ Kritik eşiğe göre renk değiştir (kalıcı)
+    //    SAVE_SCENE yapılırsa sonraki açılışta bu renk korunur
+    if (temp > 45.0) {
+      bt.println("SETSTATE,10,color,#FF0000");
+    } else if (temp > 35.0) {
+      bt.println("SETSTATE,10,color,#FFAA00");
+    } else {
+      bt.println("SETSTATE,10,color,#00AA00");
+    }
+  }
+
+  // Arduino'dan gelen buton tıklamalarını dinle
   if (bt.available()) {
     String msg = bt.readStringUntil('\n');
     msg.trim();
-    
-    // Her 500ms'de TIMER tetikler (Arduino kendi timer'ı ile)
-    if (msg.indexOf("NOP") >= 0) {
-      float temp = readTemp();
-      
-      // Termometreye yaz (LINK text'i otomatik günceller)
-      bt.print("UPDATE,10,");
-      bt.println(temp, 1);
-      
-      // Kritik sıcaklık kontrolü
-      if (temp > 40.0) {
-        bt.println("SETSTATE,10,color,#FF0000");
-      } else {
-        bt.println("SETSTATE,10,color,#00AA00");
-      }
-    }
-  }
-  
-  // Arduino kendi timer'ı (500ms)
-  static unsigned long lastRead = 0;
-  if (millis() - lastRead > 500) {
-    lastRead = millis();
-    float temp = readTemp();
-    
-    bt.print("UPDATE,10,");
-    bt.println(temp, 1);
-    
-    if (temp > 40.0) {
-      bt.println("SETSTATE,10,color,#FF0000");
-    } else {
-      bt.println("SETSTATE,10,color,#00AA00");
+
+    if (msg.startsWith("BTN_CLICK:")) {
+      // Tasarım üzerindeki butonlar (varsa) burada işlenir
+      Serial.println("Buton: " + msg);
     }
   }
 }
@@ -118,13 +233,14 @@ void loop() {
 
 ### 🔍 Püf Noktaları
 
-- **LINK bir kez kurulur**, sonsuza kadar çalışır. Aynı text'i sürekli
-  güncellemeye gerek yok.
-- **`criticalVal=40`** termometrenin kırmızı eşiği. Değeri değiştirmek için
-  `SETSTATE,10,criticalVal,45`.
-- **Timer kullanımı** — Arduino'da 500ms'de bir `UPDATE` gönderiyoruz.
-  Bunu EasyOLED timer'ıyla da yapabilirsin ama sensör Arduino'da olduğu
-  için burada Arduino zamanlıyor.
+- **Design'da LINK kurulur**, Arduino'da değil. Bu sayede TEXT id=20'yi
+  güncellemek için ayrı kod gerekmez.
+- **`SETSTATE` ile renk değişikliği kalıcıdır** — `SAVE_SCENE,0` yaparsan
+  sonraki açılışta termometre son rengiyle gelir.
+- **Eşik değerleri** Design'da ayarlanır (criticalVal=40), Arduino sadece
+  istenirse değiştirir.
+- **Termometreye sadece UPDATE** gönder — Design'daki tüm görsel detaylar
+  (çubuk, daire, renk geçişi) otomatik yönetilir.
 
 ---
 
@@ -132,38 +248,29 @@ void loop() {
 
 ### 🎯 Hedef
 
-MP3 müzik çalarken **iki SegmentBar** (RMS + Peak) canlı olarak hareket
-etsin — gerçek VU metre gibi.
+Telefonda MP3 çalarken **iki SegmentBar** canlı hareket etsin. Kullanıcı
+müzik başlattığında VU otomatik başlasın, durunca dursun.
 
-### 🧰 Gerekli
+### 🎨 Design Tarafı
 
-- EasyOLED'de `Music/` klasöründe MP3 dosyaları
-- `RECORD_AUDIO` izni (uygulama otomatik ister)
-- MEDIAPLAYER nesnesi + iki SegmentBar
+EasyOLED Design'da şu nesneleri yerleştir:
 
-### 📝 EasyOLED Komutları
+| Nesne | ID | Parametreler |
+|-------|-----|--------------|
+| **SEGMENTBAR (RMS)** | 5 | `x=50, y=50, w=40, h=300, segments=20` |
+| **SEGMENTBAR (Peak)** | 6 | `x=110, y=50, w=40, h=300, segments=20` |
+| **MEDIAPLAYER** | 201 | `x=300, y=50, w=120, h=120, mode=0` (MP3) |
+| **TEXT** | 10 | Başlık "VU METRE" |
 
-```cpp
-// MP3 oynatıcı (müzik çalar)
-// MEDIAPLAYER,id,x,y,width,height,color,bgColor,playState,mode
-bt.println("MEDIAPLAYER,1,300,50,120,120,#FF0000,#333333,0,0");
+**Design'da ekstra:** `VU_SOURCE,5,6` komutunu Design'ın **otomatik
+kurulum** bölümüne ekle (varsa) veya telefon açılışında Arduino bir
+kez göndersin.
 
-// Sol bar - RMS (hızlı vuruş)
-// SEGMENTBAR,id,x,y,width,height,segmentCount,isVertical,min,max,val,
-//            segColor,warnColor,critColor,warnVal,critVal,gap,bgColor,borderColor
-bt.println("SEGMENTBAR,5,50,50,40,300,20,1,0,100,0,#00FF00,#FFAA00,#FF0000,70,90,3,#333333,#FFFFFF");
+Kaydet → `vumetre.json` → `RESTORE_SCENE,0`
 
-// Sağ bar - Peak (yumuşak hacim)
-bt.println("SEGMENTBAR,6,110,50,40,300,20,1,0,100,0,#00FFFF,#FFAA00,#FF0000,70,90,3,#333333,#FFFFFF");
+### ⚡ Arduino Tarafı
 
-// VU kaynağını bağla (RMS=5, Peak=6)
-bt.println("VU_SOURCE,5,6");
-
-// Gain ayarı (isteğe göre)
-bt.println("VU_GAIN,0.4");
-```
-
-### 🎬 Arduino Kodu
+Arduino **sadece kontrol** komutları gönderir:
 
 ```cpp
 #include <SoftwareSerial.h>
@@ -174,11 +281,11 @@ void setup() {
   Serial.begin(9600);
   bt.begin(9600);
   delay(500);
-  
-  bt.println("MEDIAPLAYER,1,300,50,120,120,#FF0000,#333333,0,0");
-  bt.println("SEGMENTBAR,5,50,50,40,300,20,1,0,100,0,#00FF00,#FFAA00,#FF0000,70,90,3,#333333,#FFFFFF");
-  bt.println("SEGMENTBAR,6,110,50,40,300,20,1,0,100,0,#00FFFF,#FFAA00,#FF0000,70,90,3,#333333,#FFFFFF");
+
+  // ✅ VU kaynağını bağla (bir kez)
   bt.println("VU_SOURCE,5,6");
+
+  // ✅ Hassasiyet ayarı (Design'da default, burada ince ayar)
   bt.println("VU_GAIN,0.4");
 }
 
@@ -186,29 +293,52 @@ void loop() {
   if (bt.available()) {
     String msg = bt.readStringUntil('\n');
     msg.trim();
-    
-    // MP3 oynat butonuna basıldı
+
+    // Kullanıcı telefondan MP3 başlattı
     if (msg.startsWith("MEDIA_PLAY")) {
-      // EasyOLED kendi MP3'ünü çalar ve VU otomatik hareket eder
-      Serial.println("Muzik basladi, VU aktif");
+      Serial.println("Muzik basladi - VU otomatik aktif");
+      // VU otomatik başlar, ekstra komut gerekmez
     }
+
+    // Kullanıcı MP3'ü duraklattı
+    else if (msg.startsWith("MEDIA_PAUSE")) {
+      Serial.println("Muzik durdu - VU durdu");
+      // VU otomatik durur
+    }
+
+    // Arduino'dan müziği kontrol etmek istersen:
+    // (Design'daki MediaPlayer'ı uzaktan yönet)
+    else if (msg == "CMD:STOP") {
+      bt.println("MP_STOP,201");
+      // Yanıt: ACK_OK:MP_STOP:201
+    }
+  }
+
+  // Arduino üzerinden MP3 çal (opsiyonel senaryo)
+  // Örn. bir butona basıldığında
+  static bool started = false;
+  if (!started && millis() > 5000) {
+    started = true;
+    bt.println("MP_MODE,201,0");   // MP3 modu
+    bt.println("MP_PLAY,201");     // Çal
+    // ACK_OK:MP_PLAY:201 beklenir
   }
 }
 ```
 
 ### 🔍 Püf Noktaları
 
-- **`VU_SOURCE` çağrılmadan barlar hareket etmez.** İki barı bağlamalısın.
-- **RECORD_AUDIO izni** ilk kullanımda sorulur. Reddedilirse barlar
-  hareket etmez — Ayarlar'dan tekrar izin ver.
-- **`VU_GAIN`** ile hassasiyet ayarı:
-  - `0.2` → sadece yüksek seste hareket
-  - `0.35` → dengeli (default)
-  - `0.7` → düşük seste bile hareket
-- **Bar1 (RMS):** Müziğin vuruşlarını yakalar (attack yüksek)
-- **Bar2 (Peak):** Müziğin hacmini gösterir (yumuşak geçiş)
-- **Manuel mod:** VU_SOURCE olmadan Arduino `U,5,120,6,80` ile veri
-  gönderebilir (ESP32 için ideal).
+- **`VU_SOURCE` bir kez** gönderilir. Tekrar göndermek gerekmez (uygulama
+  yeniden başlayınca Arduino tekrar yollar).
+- **VU otomatik yönetilir** — MP3/radyo başlayınca barlar hareket eder,
+  durunca susar.
+- **`MP_*` komutları Arduino için** — kullanıcı telefon ekranından
+  MediaPlayerObj'e dokunursa `MEDIA_*` mesajı Arduino'ya gelir (ACK yok).
+- **Arduino müziği durdurmak isterse** → `MP_STOP,201` gönderir ve
+  `ACK_OK:MP_STOP:201` bekler.
+- **ESP32 alternatifi:** Arduino/ESP32 kendi VU verisi üretebilir →
+  `U,5,120,6,80` komutuyla barları besler. Bu durumda `VU_SOURCE`
+  bağlanmaz.
 
 ---
 
@@ -216,45 +346,24 @@ void loop() {
 
 ### 🎯 Hedef
 
-`radyo.m3u` dosyasındaki istasyonları liste halinde göster. Kullanıcı
-seçince çalsın + **QR kod** üretsin (başka telefonla paylaşmak için).
+Design'da hazır bir istasyon listesi olsun. Arduino **şarkı değiştirme
+butonları** üzerinden radyoyu kontrol etsin. Duraklat/devam/şarkı değiştir
+komutları Arduino'dan gelsin.
 
-### 🧰 Gerekli
+### 🎨 Design Tarafı
 
-- `oledresim/radyo.m3u` dosyası (UTF-8)
-- MEDIAPLAYER nesnesi (mode=1)
-- İnternet bağlantısı
+| Nesne | ID | Parametreler |
+|-------|-----|--------------|
+| **RADIO_LOAD** | 10 | `radyo.m3u`, `qrSize=100` |
+| **MEDIAPLAYER** | 201 | `mode=1` (RADYO) |
+| **TEXT** | 20 | Şu an çalan istasyon adı |
+| **BTN** | 30 | "Sonraki" butonu |
 
-### 📄 radyo.m3u Örneği
+Kaydet → `radyo.json` → `RESTORE_SCENE,0`
 
-```
-#EXTM3U
-#EXTINF:-1,Radyo 7
-http://stream.radyo7.com/live
-#EXTINF:-1,Power FM
-http://stream.powerfm.com/live
-#EXTINF:-1,TRT FM
-http://stream.trtfm.com/live
-#EXTINF:-1,Classic FM
-http://stream.classicfm.com/live
-```
+### ⚡ Arduino Tarafı
 
-### 📝 EasyOLED Komutları
-
-```cpp
-// MP3/Radyo oynatıcı - mode=1 (radyo modu)
-bt.println("MEDIAPLAYER,1,20,20,100,100,#FF0000,#333333,0,1");
-
-// Radyo liste + QR (QR boyutu 100px)
-// RADIO_LOAD,id,x,y,width,height,m3uFileName,selectedIndex,autoPlay,
-//            bgColor,textColor,selectColor,textSize,qrSize
-bt.println("RADIO_LOAD,10,150,20,400,300,radyo.m3u,-1,0,#000000,#FFFFFF,#FF00FF,16,100");
-
-// Başlık
-bt.println("TEXT,20,Radyo,300,350,24,#FFFF00,CENTER");
-```
-
-### 🎬 Arduino Kodu
+Arduino **olayları yakalar** ve **kontrol komutları** gönderir:
 
 ```cpp
 #include <SoftwareSerial.h>
@@ -265,40 +374,77 @@ void setup() {
   Serial.begin(9600);
   bt.begin(9600);
   delay(500);
-  
-  bt.println("MEDIAPLAYER,1,20,20,100,100,#FF0000,#333333,0,1");
-  bt.println("RADIO_LOAD,10,150,20,400,300,radyo.m3u,-1,0,#000000,#FFFFFF,#FF00FF,16,100");
-  bt.println("TEXT,20,Radyo,300,350,24,#FFFF00,CENTER");
+
+  // ✅ Radyo moduna al
+  bt.println("MP_MODE,201,1");
+
+  // ✅ Son seçili istasyondan devam et (varsa)
+  //    Design'daki selectedIndex kullanılır, sıfırdan başlamaz
 }
 
 void loop() {
   if (bt.available()) {
     String msg = bt.readStringUntil('\n');
     msg.trim();
-    
-    // İstasyon seçildi mi?
-    // Format: RADIO_CHANGE:id:index:isim:url
+
+    // Kullanıcı listeden istasyon seçti
     if (msg.startsWith("RADIO_CHANGE:")) {
-      int sep1 = msg.indexOf(':', 13);
+      // Format: RADIO_CHANGE:id:index:isim:url
+      int sep1 = msg.indexOf(':');
       int sep2 = msg.indexOf(':', sep1 + 1);
       int sep3 = msg.indexOf(':', sep2 + 1);
-      
-      String stationName = msg.substring(sep2 + 1, sep3);
+      int sep4 = msg.indexOf(':', sep3 + 1);
+
+      String stationName = msg.substring(sep3 + 1, sep4);
       Serial.println("Secilen: " + stationName);
+
+      // ✅ İstasyon adını göster (Design'daki TEXT id=20)
+      bt.print("UPDATE,20,");
+      bt.println(stationName);
     }
+
+    // Design'daki "Sonraki" butonu tıklandı
+    else if (msg.startsWith("BTN_CLICK:0,30,")) {
+      bt.println("MP_NEXT,201");   // Sonraki istasyon
+      // ACK_OK:MP_NEXT:201 beklenir
+    }
+
+    // MediaPlayerObj'e dokunuldu (Design'daki player)
+    else if (msg.startsWith("MEDIA_PLAY")) {
+      Serial.println("Radyo calmaya basladi");
+    }
+    else if (msg.startsWith("MEDIA_PAUSE")) {
+      Serial.println("Radyo durdu");
+    }
+  }
+
+  // 60 saniye sonra otomatik durdurma örneği
+  static unsigned long startTime = 0;
+  static bool started = false;
+
+  if (!started && millis() > 2000) {
+    started = true;
+    startTime = millis();
+    bt.println("MP_PLAY,201");
+  }
+
+  if (started && millis() - startTime > 60000) {
+    bt.println("MP_STOP,201");
+    started = false;
   }
 }
 ```
 
 ### 🔍 Püf Noktaları
 
-- **`mode=1`** MEDIAPLAYER'ı radyo moduna alır (ikondaki metin "RADYO").
-- **`qrSize=100`** → sağ altta QR kod görünür. Seçilen istasyonun URL'si
-  QR'a kodlanır. Başka bir telefonla okutunca aynı stream'i çalabilir.
-- **`radyo.m3u` kökte olmalı** — alt klasörde değil.
-- **UTF-8 kodlama** — Türkçe istasyon adları için şart.
-- **`selectedIndex=-1`** → başlangıçta hiçbir istasyon seçili değil.
-- **QR kod yok** istiyorsan `qrSize=0` yap.
+- **Radyo listesi Design'da tanımlıdır** (`radyo.m3u` dosyası kökten okunur).
+  Arduino komutla liste oluşturmaz.
+- **`MP_MODE,201,1`** MediaPlayer'ı radyo moduna alır. İkon "RADYO" olur.
+- **`MP_PLAY/MP_PAUSE/MP_NEXT/MP_PREV`** Arduino için — ACK döner.
+- **`RADIO_CHANGE`** olayı Arduino'ya gelir — kullanıcı listeden istasyon
+  seçince. Bu mesajı işleyerek istasyon adını TEXT'e yazabilirsin.
+- **QR kod** Design'da `qrSize>0` ile aktif — kullanıcı başka telefonla
+  aynı stream'i paylaşabilir.
 
 ---
 
@@ -306,33 +452,24 @@ void loop() {
 
 ### 🎯 Hedef
 
-Bir **hız göstergesi** yap: arka planda kadran resmi, üstünde döner ibre.
-Arduino'dan gelen değere göre ibre döner.
+Design'da hazır bir hız göstergesi. Arduino potansiyometre veya sensör
+değerine göre **sadece ibreyi döndürsün**.
 
-### 🧰 Gerekli
+### 🎨 Design Tarafı
 
-- `oledresim/images/kadran.png` (0-180° arası gösterge kadranı)
-- Arduino'da potansiyometre veya sensör
+| Nesne | ID | Parametreler |
+|-------|-----|--------------|
+| **IMAGE** | 10 | `kadran.png`, 300×300, merkez (200,200) |
+| **NEEDLE** | 20 | `cx=200, cy=200, length=130` |
+| **TEXT** | 30 | Değer yazısı (sağ alt) |
 
-### 📝 EasyOLED Komutları
+**Design'da ekstra:** `LINK,30,20,angle` (ibre açısı text'te görünsün).
 
-```cpp
-// Kadran resmi (arka plan)
-// IMAGE,id,x,y,width,height,fileName,scale,alpha,bgColor,borderColor,
-//       cornerRadius,rotation,pivotPx,pivotPy,scaleType,bgColorAlpha
-bt.println("IMAGE,10,50,50,300,300,kadran.png,100,1.0,TRANSPARENT,TRANSPARENT,0,0,-1,-1,0,1.0");
+Kaydet → `kadran.json` → `RESTORE_SCENE,0`
 
-// İbre (kadranın üstüne gelir)
-// NEEDLE,id,cx,cy,length,thickness,needleColor,centerColor,
-//        centerFilled,centerRadius,angle
-bt.println("NEEDLE,20,200,200,130,6,#FF0000,#FFFFFF,1,15,0");
+### ⚡ Arduino Tarafı
 
-// Değer yazısı (alt köşede)
-bt.println("TEXT,30,0,400,48,#00FF00,CENTER");
-bt.println("LINK,30,20,angle");
-```
-
-### 🎬 Arduino Kodu
+Arduino **sadece açıyı gönderir**:
 
 ```cpp
 #include <SoftwareSerial.h>
@@ -340,35 +477,30 @@ bt.println("LINK,30,20,angle");
 SoftwareSerial bt(10, 11);
 const int POT_PIN = A0;
 
+unsigned long lastUpdate = 0;
+
 void setup() {
   Serial.begin(9600);
   bt.begin(9600);
   delay(500);
-  
-  bt.println("IMAGE,10,50,50,300,300,kadran.png,100,1.0,TRANSPARENT,TRANSPARENT,0,0,-1,-1,0,1.0");
-  bt.println("NEEDLE,20,200,200,130,6,#FF0000,#FFFFFF,1,15,0");
-  bt.println("TEXT,30,0,400,48,#00FF00,CENTER");
-  bt.println("LINK,30,20,angle");
 }
 
 void loop() {
-  static unsigned long lastUpdate = 0;
-  
-  // Her 100ms'de potansiyometre oku
   if (millis() - lastUpdate > 100) {
     lastUpdate = millis();
-    
+
     int potVal = analogRead(POT_PIN);
-    
+
     // 0-1023 arası → 0-270 derece
+    // (Design'daki kadran 0-270° arası çizilmişse)
     float angle = (potVal / 1023.0) * 270.0;
-    
-    // İbreyi döndür
+
+    // ✅ İbreyi döndür (TEXT id=30 LINK ile otomatik güncellenir)
     bt.print("UPDATE,20,");
     bt.println(angle, 1);
   }
-  
-  // Gelen mesajları dinle (butona basıldı vs.)
+
+  // Gelen olayları dinle
   if (bt.available()) {
     String msg = bt.readStringUntil('\n');
     Serial.println(msg);
@@ -378,194 +510,234 @@ void loop() {
 
 ### 🔍 Püf Noktaları
 
-- **Açı konvansiyonu:** `0°` = sağa, `90°` = aşağı, `180°` = sola,
-  `270°` = yukarı. Text/Image rotation ile **aynı**.
-- **IMAGE + NEEDLE z-order:** Image önce eklenmeli (altta), NEEDLE sonra
-  (üstte). Zaten kod sırası böyle çalışır.
-- **Pivot:** Kadran resminin merkezi = NEEDLE `cx,cy` ile aynı olmalı.
-- **Kadran resmi nasıl hazırlanır?** Herhangi bir çizim programı (GIMP,
-  Photoshop, Inkscape) ile çiz. Boyut: örn 300×300 px. Kaydet:
-  `oledresim/images/kadran.png`.
-- **Kadranın açısı ibreyle uyumlu olmalı.** 0-270° aralığı istiyorsan
-  kadranı ona göre çiz.
-- **`LINK,30,20,angle`** → TEXT id=30, NEEDLE id=20'nin `angle` alanını
-  gösterir. Ama TEXT `angle` değeri yuvarlanır.
+- **Kadran resmi Design'da** `images/kadran.png` olarak referans verilir.
+  Arduino resim bilmez.
+- **İbrenin açısı** 0-270° arası — kadranın çizimiyle uyumlu olmalı.
+- **TEXT id=30** Design'da LINK ile bağlıysa, Arduino sadece `UPDATE,20,angle`
+  gönderir, TEXT otomatik güncellenir.
+- **Yuvarlak pencere** istiyorsan: IMAGE'a `shape=1` ver (Design'da).
+  Arduino tarafında değişiklik yok.
+- **İbre rengi** Design'da ayarlanır. Arduino değiştirmek isterse:
+  `SETSTATE,20,needleColor,#FF0000` (kalıcı).
 
 ---
 
-## 5. Buton Paneli
+## 5. Akıllı Buton Paneli
 
 ### 🎯 Hedef
 
-Birden fazla sayfalı, gruplu, aksiyonlu bir **kontrol paneli**.
-Sayfa geçiş butonları + alt menü + LED durum göstergesi.
+Design'da 3 sayfalık bir kontrol paneli. Arduino:
+- Buton tıklamalarını **işler**
+- Text label'ları **günceller** (`SETSTATE,id,label`)
+- MP3/radyo **kontrol eder**
+- Alarm **gösterir** (kritik durum)
 
-### 🧰 Gerekli
+### 🎨 Design Tarafı
 
-- 3 sayfa (0, 1, 2)
-- Her sayfada farklı içerik
-- Sayfa geçiş için ACTION_BTN
+**Sayfa 0 — Ana Menü:**
+| Nesne | ID | Açıklama |
+|-------|-----|----------|
+| TEXT | 1 | "Ana Menü" başlık |
+| BTN | 10 | "Sıcaklık" → sayfa 1 |
+| BTN | 11 | "Müzik" → sayfa 2 |
+| BTN | 12 | "Ayarlar" |
 
-### 📝 EasyOLED Komutları
+**Sayfa 1 — Sıcaklık:**
+| Nesne | ID | Açıklama |
+|-------|-----|----------|
+| THERM | 100 | Sıcaklık göstergesi |
+| TEXT | 101 | Değer (LINK'li) |
+| ACTION_BTN | 102 | Geri → `PAGE,0` |
 
-```cpp
-// ====== SAYFA 0: ANA MENÜ ======
-bt.println("BG_COLOR,#001122,1.0");
-bt.println("TEXT,1,Ana Menu,0,50,48,#FFFFFF,CENTER");
-bt.println("TEXT,2,Kontrol Paneli,0,110,18,#AAAAAA,CENTER");
+**Sayfa 2 — Müzik:**
+| Nesne | ID | Açıklama |
+|-------|-----|----------|
+| MEDIAPLAYER | 201 | Kontroller |
+| TEXT | 210 | Şu an çalan |
+| ACTION_BTN | 220 | Geri |
 
-// Menü butonları (aktif sayfa 0)
-bt.println("BTN,10,Sicaklik,100,200,250,60,#00AA00,#FFFFFF,20");
-bt.println("BTN,11,Iik,100,290,250,60,#0088FF,#FFFFFF,20");   // Işık
-bt.println("BTN,12,Ayarlar,100,380,250,60,#FF8800,#FFFFFF,20");
+Kaydet → `panel.json` → `RESTORE_SCENE,0`
 
-// Alt menü grubu
-bt.println("GROUP,100,0,480,TRANSPARENT,1.0");
-bt.println("GROUP_ADD,100,TEXT,101,MENU,0,0,16,#AAAAAA,CENTER");
-bt.println("GROUP_ADD,100,BTN,102,1,50,0,80,30,#333333,#FFFFFF,14");
+### ⚡ Arduino Tarafı
 
-// ====== SAYFA 1: SICAKLIK ======
-bt.println("PAGE,1");
-bt.println("BG_COLOR,#220000,1.0");
-bt.println("TEXT,20,Sicaklik,0,50,36,#FF8800,CENTER");
-bt.println("THERM,21,150,150,60,250,0,50,22,#00AA00,40,#FFFFFF,-1,1");
-bt.println("TEXT,22,0,450,48,#FFFF00,CENTER");
-bt.println("LINK,22,21,currentValue");
-
-// Geri butonu
-bt.println("ACTION_BTN,90,20,20,80,40,#FFFFFF,TRANSPARENT,,,20,1,1,PAGE,0");
-bt.println("TEXT,91,Geri,20,20,16,#FFFFFF,CENTER");
-
-// ====== SAYFA 2: IŞIK ======
-bt.println("PAGE,2");
-bt.println("BG_COLOR,#002200,1.0");
-bt.println("TEXT,30,Iik,0,50,36,#00FF88,CENTER");
-bt.println("BTN,31,Iik Ac,100,200,250,60,#00AA00,#FFFFFF,20");
-bt.println("BTN,32,Iik Kapat,100,290,250,60,#AA0000,#FFFFFF,20");
-bt.println("TEXT,33,Durum: Kapali,0,400,24,#FFFF00,CENTER");
-bt.println("ACTION_BTN,92,20,20,80,40,#FFFFFF,TRANSPARENT,,,20,1,1,PAGE,0");
-bt.println("TEXT,93,Geri,20,20,16,#FFFFFF,CENTER");
-
-// Ana sayfaya dön
-bt.println("PAGE,0");
-```
-
-### 🎬 Arduino Kodu
+Arduino **olayları işler + kontrol eder**:
 
 ```cpp
 #include <SoftwareSerial.h>
 
 SoftwareSerial bt(10, 11);
-const int LED_PIN = 13;
+
+// Uygulama durumu
+bool sıcaklıkYüksek = false;
+unsigned long lastSensorRead = 0;
 
 void setup() {
   Serial.begin(9600);
   bt.begin(9600);
-  pinMode(LED_PIN, OUTPUT);
   delay(500);
-  buildPanel();
-}
 
-void buildPanel() {
-  // Sayfa 0
-  bt.println("BG_COLOR,#001122,1.0");
-  bt.println("TEXT,1,Ana Menu,0,50,48,#FFFFFF,CENTER");
-  bt.println("TEXT,2,Kontrol Paneli,0,110,18,#AAAAAA,CENTER");
-  bt.println("BTN,10,Sicaklik,100,200,250,60,#00AA00,#FFFFFF,20");
-  bt.println("ACTION_BTN,11,100,290,250,60,Iik,#FFFFFF,#0088FF,,20,1,1,PAGE,2");
-  bt.println("BTN,12,Ayarlar,100,380,250,60,#FF8800,#FFFFFF,20");
-
-  // Sayfa 1
-  bt.println("PAGE,1");
-  bt.println("BG_COLOR,#220000,1.0");
-  bt.println("TEXT,20,Sicaklik,0,50,36,#FF8800,CENTER");
-  bt.println("THERM,21,150,150,60,250,0,50,22,#00AA00,40,#FFFFFF,-1,1");
-  bt.println("TEXT,22,0,450,48,#FFFF00,CENTER");
-  bt.println("LINK,22,21,currentValue");
-  bt.println("ACTION_BTN,90,20,20,80,40,#FFFFFF,TRANSPARENT,,,20,1,1,PAGE,0");
-  bt.println("TEXT,91,Geri,20,20,16,#FFFFFF,CENTER");
-
-  // Sayfa 2
-  bt.println("PAGE,2");
-  bt.println("BG_COLOR,#002200,1.0");
-  bt.println("TEXT,30,Iik,0,50,36,#00FF88,CENTER");
-  bt.println("BTN,31,Iik Ac,100,200,250,60,#00AA00,#FFFFFF,20");
-  bt.println("BTN,32,Iik Kapat,100,290,250,60,#AA0000,#FFFFFF,20");
-  bt.println("TEXT,33,Durum: Kapali,0,400,24,#FFFF00,CENTER");
-  bt.println("ACTION_BTN,92,20,20,80,40,#FFFFFF,TRANSPARENT,,,20,1,1,PAGE,0");
-  bt.println("TEXT,93,Geri,20,20,16,#FFFFFF,CENTER");
-
-  // Ana sayfaya dön
-  bt.println("PAGE,0");
+  // ✅ Design'da default değerler vardır, Arduino gerekirse override eder
+  bt.println("SETSTATE,101,textSize,48");    // Değer yazısını büyüt
 }
 
 void loop() {
+  // --- Sensör okuma + uyarı ---
+  if (millis() - lastSensorRead > 1000) {
+    lastSensorRead = millis();
+    float temp = readTemp();
+
+    bt.print("UPDATE,100,");
+    bt.println(temp, 1);
+
+    // Kritik sıcaklık → alarm göster
+    if (temp > 60.0 && !sıcaklıkYüksek) {
+      sıcaklıkYüksek = true;
+
+      // ✅ Alarm mesajı (Design'da mesaj yoksa Arduino geçici oluşturur)
+      bt.println("ALARM_MESSAGE,99,1,DIKKAT,Sicaklik 60 C!,Tamam,,#FF0000,#000000,0");
+    } else if (temp <= 60.0) {
+      sıcaklıkYüksek = false;
+    }
+  }
+
+  // --- Gelen olayları işle ---
   if (bt.available()) {
     String msg = bt.readStringUntil('\n');
     msg.trim();
-    
-    // Ana menü - Sıcaklık butonu → sayfa 1
-    if (msg.startsWith("BTN_CLICK:0,10,")) {
-      bt.println("PAGE,1");
+
+    // Butona tıklandı — sayfa ID'si + buton ID'si
+    if (msg.startsWith("BTN_CLICK:0,11,")) {
+      // "Müzik" butonu → sayfa 2'ye geç (Design'daki ActionButton ile)
+      // Ancak Arduino'dan PAGE göndermek istersen:
+      bt.println("PAGE,2");
     }
-    
-    // LED aç
-    else if (msg.startsWith("BTN_CLICK:2,31,")) {
-      digitalWrite(LED_PIN, HIGH);
-      bt.println("UPDATE,33,Durum: Acik");
-      bt.println("SETSTATE,33,color,#00FF00");
+
+    else if (msg.startsWith("BTN_CLICK:2,201,")) {
+      // MediaPlayer'ın orta tuşuna basıldı (Design'da)
+      // Arduino karar verir: çal mı duraklat mı?
+      bt.println("MP_TOGGLE,201");
     }
-    
-    // LED kapat
-    else if (msg.startsWith("BTN_CLICK:2,32,")) {
-      digitalWrite(LED_PIN, LOW);
-      bt.println("UPDATE,33,Durum: Kapali");
-      bt.println("SETSTATE,33,color,#FF0000");
+
+    else if (msg.startsWith("MEDIA_NEXT")) {
+      Serial.println("Kullanici sonraki sarkiya gecti");
+      // Design otomatik güncelledi, Arduino'nun bir şey yapması gerekmez
+    }
+
+    else if (msg.startsWith("MSG_CLICK:99,")) {
+      // Alarm kapatıldı
+      Serial.println("Alarm kapatildi");
     }
   }
+}
+
+float readTemp() {
+  int val = analogRead(A0);
+  return val * (5000.0 / 1024.0) / 10.0;
 }
 ```
 
 ### 🔍 Püf Noktaları
 
-- **`PAGE,0`** ile başlangıç sayfasına dön — Arduino setup sonunda bunu
-  yap.
-- **`ACTION_BTN`** `action` parametresi ile sayfa geçişi:
-  `...,PAGE,0` — sonda virgülü koru, `action = "PAGE,0"`.
-- **`LINK,22,21,currentValue`** — termometre değeri text'te gösterilir.
-- **GROUP ile alt menü** — tüm menüyü bir grup olarak istediğin yere taşı.
-- **Türkçe karakter:** `Işık` → `Iik` (ı ve ş yok, `I` ve `i` kullan).
-  Detaylar → [Special Characters](Special-Characters).
-- **Sayfa ID çakışması:** Her sayfada farklı ID aralığı kullan
-  (0-19, 20-39, 40-59 gibi) — karmaşıklığı azaltır.
+- **Buton etiketlerini Arduino güncelleyebilir:**
+  ```
+  SETSTATE,10,label,Yeni Başlık
+  ```
+  Bu **kalıcıdır** — `SAVE_SCENE` ile korunur.
+
+- **MP3 kontrolü iki yol:**
+  - Kullanıcı telefondan MediaPlayerObj'e dokunur → Arduino `MEDIA_*` mesajı alır
+  - Arduino'ya bağlı fiziksel buton → Arduino `MP_*` gönderir
+
+- **Alarm otomatik sayfa bulur:** `ALARM_MESSAGE,99,1,...` → `sensorId=1`
+  olan sayfa aktif olur (Design'daki nesne id'si).
+
+- **`ACTION_BTN` Design'da tanımlıdır** — sayfa geçişleri Arduino'suz
+  çalışır. Arduino sadece **bildirim** alır (`BTN_CLICK`).
+
+- **Geri butonu** Design'da `action = "PAGE,0"` ile — Arduino dokunmaz.
 
 ---
 
-## 🎓 Ortak Kalıplar
+## 🎓 Ortak Prensipler
 
-Tüm örneklerde tekrar eden yapılar:
+Tüm örneklerde tekrar eden yapı:
 
-| Kalıp | Kullanım |
-|---|---|
-| **`setup()` içinde panel kur** | Arduino açılınca nesneler oluşsun |
-| **`delay(500)`** | HC-05 UART bağlantısı otursun |
-| **`bt.begin(9600)`** | HC-05 default UART hızı |
-| **`bt.println(...)`** | Her komut satır sonu ile gönderilsin |
-| **`msg.startsWith("...")`** | Gelen mesajı yakala |
-| **`LINK` bir kez** | Kalıcı bağlantı kur |
-| **`UPDATE` runtime** | Değer güncelle |
-| **`SETSTATE` kalıcı** | Renk, boyut gibi tasarım değişikliği |
-| **ID aralığı** | Sayfa başına farklı numara bloğu |
+### ✅ Arduino Yapar
+
+| Kalıp | Örnek |
+|-------|-------|
+| Sensör oku → UPDATE | `bt.println("UPDATE,10,22.5");` |
+| Eşiğe göre renk değiştir | `SETSTATE,10,color,#FF0000` |
+| Olay yakala | `if (msg.startsWith("BTN_CLICK:"))` |
+| Medya kontrol et | `MP_PLAY,201` / `MP_NEXT,201` |
+| VU başlat | `VU_SOURCE,5,6` |
+| Alarm göster | `ALARM_MESSAGE,...` |
+
+### ❌ Arduino YAPMAZ
+
+| Kalıp | Neden? |
+|-------|--------|
+| `TEXT,1,...` | Design'da tasarlanır |
+| `GAUGE,5,...` | Design'da tasarlanır |
+| `SEGMENTBAR,5,...` | Design'da tasarlanır |
+| `MEDIAPLAYER,201,...` | Design'da tasarlanır |
+| `IMAGE,10,...` | Design'da tasarlanır |
+| Kütüphane include | Gerekmez |
+
+### 🔄 Kalıcı vs Geçici
+
+| İşlem | Kullanım |
+|-------|----------|
+| `UPDATE,id,değer` | Geçici — uygulama kapanınca unutulur |
+| `U,id,val` | Fast-update — geçici, hızlı |
+| `SETSTATE,id,prop,val` | Kalıcı — `SAVE_SCENE` ile korunur |
+| `MOVE,id,x,y` | Kalıcı — Design'daki pozisyon güncellenir |
+| `PAGE,N` | Runtime — sayfa değişimi |
+
+---
+
+## 🎨 Design + Veri İş Akışı (Özet)
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  ADIM 1 — PC'de EasyOLED Design                         │
+│                                                          │
+│  • Nesneleri sürükle-bırak                               │
+│  • Her nesneye benzersiz ID ver (örn. THERM → id=10)     │
+│  • LINK bağlantıları kur (TEXT ↔ THERM)                  │
+│  • Kaydet → proje.json                                   │
+└─────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────┐
+│  ADIM 2 — Telefona Aktar                                 │
+│                                                          │
+│  • proje.json → telefona kopyala                         │
+│  • EasyOLED → RESTORE_SCENE,0 ile yükle                  │
+│  • SAVE_SCENE,0 ile kalıcı yap                           │
+└─────────────────────────────────────────────────────────┘
+                            │
+                            ▼
+┌─────────────────────────────────────────────────────────┐
+│  ADIM 3 — Arduino Kodu                                   │
+│                                                          │
+│  • Sensör oku                                            │
+│  • UPDATE,10,değer gönder                                │
+│  • Olay yakala: BTN_CLICK, SLIDER_CHANGE                │
+│  • Kalıcı değişiklik için SETSTATE kullan                │
+└─────────────────────────────────────────────────────────┘
+```
 
 ---
 
 ## 🚀 Sıradaki Adım
 
-Bu 5 örneği kurduktan sonra kendi projeni geliştirebilirsin. Yardım:
+Bu örnekleri kurduktan sonra kendi projeni geliştirebilirsin:
 
-- **Nesne detayları** → [Objects](Objects)
-- **Tüm komutlar** → [Controls](Controls)
-- **İleri özellikler** → [Advanced Features](Advanced-Features)
+- **Design rehberi** → [Objects](Objects) (her nesnenin parametreleri)
+- **Veri komutları** → [Controls](Controls) (UPDATE, SETSTATE, MP_*)
+- **Olay mesajları** → [Events](Events) (Arduino'ya gelen mesajlar)
+- **İleri özellikler** → [Advanced-Features](Advanced-Features) (LINK, GROUP, TIMER, VU)
 - **Sorun giderme** → [Troubleshooting](Troubleshooting)
 
 ---
@@ -585,4 +757,4 @@ Bu 5 örneği kurduktan sonra kendi projeni geliştirebilirsin. Yardım:
 
 ---
 
-*Son güncelleme: 2026-10-03*
+*Son güncelleme: 2026-10-17*
