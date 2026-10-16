@@ -11,6 +11,167 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır:
 
 ---
 
+## [v3.5.0] — 2026
+
+**Ana odak:** Kablolu bağlantı + telefon sensörleri + modüler medya kontrolü.
+
+v3.5.0, EasyOLED'i Bluetooth'a mahkûm olmaktan çıkarır ve telefonun
+kendi donanımını (sensörler) HMI paneline dahil eder. Ayrıca medya
+kontrolü Arduino'dan tamamen yönetilebilir hale gelir.
+
+### ✨ Eklenenler
+
+#### 🔌 USB-OTG Desteği
+
+- **`SerialTransport` arayüzü** — Bluetooth + USB ortak soyutlama
+  - `BtManager` ve `UsbSerialManager` bu arayüzü uygular
+  - `MainActivity` aktif taşıyıcıyı tutar, tüm `sendData` çağrıları aynı
+- **`UsbSerialManager`** — FT232RL / CH340 / CP2102 sürücüleri
+  - `usb-serial-for-android` kütüphanesi
+  - USB izin akışı (BroadcastReceiver + PendingIntent)
+  - Seri port parametreleri: 115200 baud, 8N1
+- **Menüye iki bağlantı seçeneği** — "Bluetooth" + "USB" + "Bağlantıyı Kes"
+- **USB cihaz seçici** — VID/PID bilgisi ile liste
+
+#### 📡 Telefon Sensörleri
+
+- **`PhoneSensorManager`** — telefon donanımını okur, seri porta yollar
+  - **9 sensör türü:** light, accel, gyro, mag, prox, step, pressure, battery, gps
+  - Tek seferde SADECE BİR sensör aktif — yenisi gelince eskisi otomatik kapanır
+  - Polling mekanizması: sensör event'te güncellenir, interval'da seri porta gönderilir
+- **`SENSOR_LIST`** — mevcut sensörleri listeler
+- **`SENSOR_INFO`** — sensör detayları (vendor, birim, aralık)
+- **`SENSOR_START,<name>,<ms>`** — sensör başlatır (interval 50-60000 ms)
+- **`SENSOR_STOP[,<name>]`** — sensör(ler)i durdurur
+- **`SENSOR_DATA:<name>,<values>`** — periyodik veri formatı (sensöre göre değişir)
+- **GPS desteği** — LocationManager üzerinden lat/lon/alt/acc
+  - `GPS_STATUS` — açık/kapalı/streaming durumu
+  - `GPS_ENABLE` — sistem konum ayarlarına yönlendirir
+  - GPS_START komutu YOK — `SENSOR_START,gps,<ms>` kullanılır
+
+#### 🎵 MediaPlayer Modüler Kontrolü
+
+- **`MP_*` komut ailesi** — Arduino'dan tam kontrol (11 komut):
+  - `MP_MODE,<id>,<0|1>` — MP3 (0) / RADYO (1) mod değişimi
+  - `MP_PLAY,<id>` — Çal (4 farklı davranış: ilk açılış/STOP/PAUSE/zaten çalıyor)
+  - `MP_PAUSE,<id>` — Duraklat (kaldığı saniyeden devam)
+  - `MP_STOP,<id>` — Durdur (sonraki PLAY baştan başlatır)
+  - `MP_TOGGLE,<id>` — Çal/duraklat geçişi
+  - `MP_NEXT,<id>` / `MP_PREV,<id>` — Şarkı geçişi
+  - `MP_VOL_UP,<id>` / `MP_VOL_DOWN,<id>` — Sistem ses seviyesi (STREAM_MUSIC)
+  - `MP_MUTE,<id>` — Sessize al/aç (⚠️ v3.5'te sadece radyo — v3.6'da MP3 düzeltmesi)
+  - `MP_STATUS,<id>` — Anlık durum bilgisi
+- **`MP_STATUS:<id>:<mode>:<state>:<title>:<elapsed>:<duration>:<remaining>:<storage>`**
+  - 8 alanlı format; storage = INTERNAL / SD / NETWORK / NONE
+- **ID ile global arama** — aktif sayfada olmasa bile hedef MediaPlayerObj bulunur
+- **UI vs Arduino ayrımı** — UI tetiklemeleri `MEDIA_*` yollar ve ACK beklemez; Arduino `MP_*` yollar ve `ACK_OK:MP_*` alır
+
+#### 💾 MediaStore Müzik Listeleme
+
+- **Dizin bağımsız müzik listesi** — `Music/` klasörü zorunlu değil
+- **`MediaStore.Audio.Media` API** — cihazdaki tüm müzikler
+- **Filtre:** `IS_MUSIC != 0 AND DURATION > 10000` + uzantı kontrolü (mp3, m4a, aac, wav, flac, ogg, opus)
+- **Storage alanı tespiti** — INTERNAL / SD (yol bilgisinden)
+- **`AudioTrack` veri sınıfı** — uri, title, artist, album, duration, storage
+
+#### 🎬 Yeni Nesne Özellikleri
+
+- **IMAGE — `shape` parametresi**
+  - 0 = Kare/dikdörtgen (varsayılan, x,y=sol üst)
+  - 1 = Dairesel pencere (x,y=MERKEZ, width=ÇAP, height görmezden gelinir)
+  - Yuvarlak modda dokunma algılama dairededir
+- **GIF_LOAD — `speed` parametresi**
+  - 0.25x – 4.0x arası (default 1.0)
+  - `GifDrawable.setSpeed()` + timer interval = 50ms/speed (min 15ms CPU koruması)
+- **MEDIAPLAYER etiketi otomatik ölçeklenir** (v3.5)
+  - Formül: `width / 10`, sınırlar min 14px / max 72px
+  - Örn. width=400 → 40px, width=120 → 14px
+
+#### 🚀 Performans & Uyumluluk
+
+- **Sayfa bazlı render optimizasyonu**
+  - `GraphicObject.pageIndex` — her nesne hangi sayfada olduğunu bilir
+  - `RenderManager.markDirtyForObject(obj, ...)` — aktif olmayan sayfadaki nesne güncellense bile çizim atlanır
+  - Timer'lı nesneler (DCLOCK, Clock, ScrollText, Gif) sayfa kontrolü ile render eder
+  - `mute()` / `unmute()` — UPDATE sırasında pasif sayfa render'ı susturur
+- **Menüden sahne restore**
+  - 0-9 slot listesi, renk kodlu (siyah = dolu, gri = boş)
+  - Her satırda dosya boyutu + tarih
+  - Dil uyumlu ("Sahne N" / "Scene N")
+  - Seri port bağlı olmadan da çalışır
+- **SAF-aware `SAVE_SCENE`**
+  - `OledFileManager.openSceneOutputStream()` — Android 10+ scoped storage uyumlu
+  - `"wt"` modu (truncate) — temp+rename mantığına gerek yok
+  - Streaming JSON yazımı (RAM dostu)
+- **WiFi kontrolü**
+  - `LINKS` ve `WEATHER` komutları öncesi otomatik ağ kontrolü
+  - Yoksа dialog: "WiFi açmak ister misiniz?"
+  - 5 saniye timeout sonrası `LRESP:id:-1:NET_ERR`
+- **Android 13+ medya izni** — `READ_MEDIA_AUDIO` desteği
+
+#### 🔧 ACK Tamamlama
+
+- **`ACK_REQUIRED_OPS` listesi** — Arduino'dan gelen kritik komutlar onay döner:
+  - `UPDATE`, `UPD`, `U`, `WAVE_DATA`, `DEL`, `CLEAR`, `UNDO`, `MOVE`, `VIS`
+- **MP_* komutları kendi ACK'ini gönderir:**
+  - `ACK_OK:MP_PLAY:<id>` vb. — bu yüzden ACK_REQUIRED_OPS'tan **çıkarıldı** (v3.5.1 fix)
+  - `MP_STATUS` hem `MP_STATUS:<...>` hem genel `ACK_OK` döner
+- **UI tetiklemeleri ACK göndermez** — ActionButton / buton tetiklemeli komutlar `executeActionButtonAction()` yollar
+
+#### 📱 Bağlantı & Menü İyileştirmeleri
+
+- **Bluetooth kapalı uyarısı**
+  - Menüden Bluetooth seçildiğinde kapalıysa dialog: "Açmak ister misiniz?"
+  - Onay verilirse sistem izin ekranı açılır
+  - Reddedilirse toast: "Bluetooth açılmadı"
+- **Connection state fix**
+  - Bağlantı kopsa bile `isSerialConnected` doğru güncellenir
+  - `onConnectionStateChange` callback ile menü rengi güncellenir
+- **Menüye "Bağlantıyı Kes" seçeneği** — hem BT hem USB temizler
+- **Dil sistemi (TR/EN)** — `LocalizedStrings` (L.kt) tüm mesajlar için
+
+### 🔧 Düzeltmeler
+
+- **`pageIndex` fix** — `UPDATE` sonrası `clone` pageIndex korur
+  - `createUpdatedObject` sonunda `clone.pageIndex = oldObj.pageIndex`
+  - `updateObjectValue` içinde de emniyet için set edilir
+- **Restore menü rengi** — siyah (beyaz zeminde okunur)
+- **Restore menü dil uyumu** — "Sahne" / "Scene"
+- **Ses butonları Huawei uyumu** — `adjustVolume` yerine `adjustStreamVolume(STREAM_MUSIC, ...)`
+- **`MODIFY_AUDIO_SETTINGS` izni** — Huawei metrik uyumu
+- **GIF playback speed** — timer interval hız ile orantılı (CPU koruması)
+
+### ⚠️ Davranış Değişiklikleri
+
+- **STOP / PAUSE / PLAY davranışı netleşti:**
+  - `STOP` → aynı şarkı **BAŞTAN** başlar (sonraki PLAY)
+  - `PAUSE` → kaldığı saniyeden devam
+  - Uygulama kapanıp açılınca → son şarkı **baştan** başlar
+  - Index RAM'de tutulur, `onPause`/`onStop`'ta diske yazılır (lazy persist)
+- **MP_* komutları için çift ACK kaldırıldı** (v3.5.1)
+  - Önce: `ACK_OK:MP_PLAY:201` + `ACK_OK` (2 yanıt)
+  - Sonra: sadece `ACK_OK:MP_PLAY:201` (1 yanıt)
+  - UI kaynaklı tetiklemeler nasılsa ACK göndermiyordu (dokunulmadı)
+- **`MP_MUTE`** v3.5'te sadece **radyo sesini** toggle eder
+  - MP3 modunda etkisiz (v3.6'da düzeltilecek)
+- **Müzik çalma davranışı** MediaStore'a göre
+  - Önceki sürümler: Music/ klasörü zorunlu
+  - v3.5: herhangi bir klasör, MediaStore otomatik indeksler
+
+### 🗑️ İptal Edilenler
+
+- **`music.txt` config** — MediaStore kullanıldığı için dizin yapılandırmasına gerek yok
+- **`DEBUG_MUSIC` komutu** — iptal (MediaStore)
+- **`requestLegacyExternalStorage`** — MediaStore ile gerekmiyor
+
+### 📝 Bilinen Sınırlamalar
+
+- **MP_MUTE** — MP3 modunda etkisiz (v3.6)
+- **Huawei invalid volume source uyarısı** — sistem bug'ı, işlevselliği etkilemez
+- **İki telefon arası `scene_x.json` kopyalama** — SAF/sharedprefs URI uyumsuzluğu nedeniyle çalışmaz; sahneler yeni telefonda tekrar `SAVE_SCENE` ile kaydedilmeli
+
+---
+
 ## [v3.0.0] — 2026
 
 **Ana odak:** Performans + genişletilebilirlik + IoT entegrasyonu.
@@ -264,32 +425,45 @@ EasyOLED'in ilk sürümü. Basit ama çalışır bir çizim programı.
 
 ## Sürüm Karşılaştırma Tablosu
 
-| Özellik | v1 | v2 | v3 |
-|---|:---:|:---:|:---:|
-| 10 sayfalık yapı | ✅ | ✅ | ✅ |
-| Menü sistemi | ✅ | ✅ | ✅ |
-| Temel nesneler (TEXT, RECT...) | ✅ | ✅ | ✅ |
-| Slider, POT, Switch | ✅ | ✅ | ✅ |
-| Progress, Gauge, Thermometer | — | ✅ | ✅ |
-| Image, GIF, Icon | — | ✅ | ✅ |
-| Sahne kayıt (SAVE_SCENE) | — | ✅ | ✅ |
-| Mark dirty render | — | — | ✅ |
-| QR kod okuma | — | — | ✅ |
-| Weather (hava durumu) | — | — | ✅ |
-| LINKS (HTTP proxy) | — | — | ✅ |
-| FM Radyo (radio.txt) | — | — | ✅ |
-| Font.txt | — | — | ✅ |
-| GROUP, IMAGEMAP | — | — | ✅ |
-| NEEDLE, SEGMENTBAR, RGBPICKER | — | — | ✅ |
-| VU metre (Visualizer) | — | — | ✅ |
-| SAF depolama (Android 10+) | — | — | ✅ |
-| Timer sistemi | — | ✅ | ✅ |
-| Türkçe önek sistemi | — | ✅ | ✅ |
-| Unicode escape (emoji) | — | — | ✅ |
-| HIDE_MENU + 2 parmak jest | — | — | ✅ |
-| U (fast-update) | — | — | ✅ |
-| Encoder tık sesi | — | — | ✅ |
-| Aliases | — | — | ✅ |
+| Özellik | v1 | v2 | v3.0 | v3.5 |
+|---|:---:|:---:|:---:|:---:|
+| 10 sayfalık yapı | ✅ | ✅ | ✅ | ✅ |
+| Menü sistemi | ✅ | ✅ | ✅ | ✅ |
+| Temel nesneler (TEXT, RECT...) | ✅ | ✅ | ✅ | ✅ |
+| Slider, POT, Switch | ✅ | ✅ | ✅ | ✅ |
+| Progress, Gauge, Thermometer | — | ✅ | ✅ | ✅ |
+| Image, GIF, Icon | — | ✅ | ✅ | ✅ |
+| Sahne kayıt (SAVE_SCENE) | — | ✅ | ✅ | ✅ |
+| Mark dirty render | — | — | ✅ | ✅ |
+| QR kod okuma | — | — | ✅ | ✅ |
+| Weather (hava durumu) | — | — | ✅ | ✅ |
+| LINKS (HTTP proxy) | — | — | ✅ | ✅ |
+| FM Radyo (radio.txt) | — | — | ✅ | ✅ |
+| Font.txt | — | — | ✅ | ✅ |
+| GROUP, IMAGEMAP | — | — | ✅ | ✅ |
+| NEEDLE, SEGMENTBAR, RGBPICKER | — | — | ✅ | ✅ |
+| VU metre (Visualizer) | — | — | ✅ | ✅ |
+| SAF depolama (Android 10+) | — | — | ✅ | ✅ |
+| Timer sistemi | — | ✅ | ✅ | ✅ |
+| Türkçe önek sistemi | — | ✅ | ✅ | ✅ |
+| Unicode escape (emoji) | — | — | ✅ | ✅ |
+| HIDE_MENU + 2 parmak jest | — | — | ✅ | ✅ |
+| U (fast-update) | — | — | ✅ | ✅ |
+| Encoder tık sesi | — | — | ✅ | ✅ |
+| Aliases | — | — | ✅ | ✅ |
+| **USB-OTG desteği** | — | — | — | ✅ |
+| **Telefon sensörleri (9 tür)** | — | — | — | ✅ |
+| **GPS desteği** | — | — | — | ✅ |
+| **MP_* modüler medya kontrolü** | — | — | — | ✅ |
+| **MP_STATUS (8 alanlı durum)** | — | — | — | ✅ |
+| **MediaStore müzik listesi** | — | — | — | ✅ |
+| **IMAGE dairesel mod (shape)** | — | — | — | ✅ |
+| **GIF hız kontrolü (speed)** | — | — | — | ✅ |
+| **Sayfa bazlı render optimizasyonu** | — | — | — | ✅ |
+| **Menüden sahne restore** | — | — | — | ✅ |
+| **SAF-aware SAVE_SCENE** | — | — | — | ✅ |
+| **WiFi kontrolü (LINKS/WEATHER)** | — | — | — | ✅ |
+| **ACK desteği (kritik komutlar)** | — | — | — | ✅ |
 
 ---
 
@@ -307,6 +481,8 @@ Planlanan özellikler:
 - 🌡️ **Multi-sensör dashboard** — birden fazla sensör tek ekranda
 - 📡 **ESP32 WiFi doğrudan bağlantı** — HC-05 gerekmez
 - 🖼️ **SVG desteği** — vektörel görseller
+- 🎵 **MP_MUTE MP3 düzeltmesi** — v3.5'ten devreden (v3.6'da)
+- 🔧 **Refactor** — Medya kontrolü birleştirme (Approach A → tek yol)
 
 > 💡 **Özellik isteği** için [GitHub Issues](https://github.com/Easyoled/easyoled/issues) açabilirsin.
 
@@ -330,4 +506,4 @@ Tüm sürümler **CC BY-NC 4.0** altındadır. Detaylar → [License](License)
 
 ---
 
-*Son güncelleme: 2026-10-03*
+*Son güncelleme: 2026-10-17*
