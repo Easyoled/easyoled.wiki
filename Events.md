@@ -66,8 +66,86 @@ Uygulamadan Arduino'ya gönderilen mesajlar (her birinin sonuna \n eklenir).
 | `TIMER_DONE:id` | Timer repeat sayısı tamamlandığında (sadece repeat>0 ise) |
 | `RADIO_PLAY / RADIO_PAUSE` | Radyo modundaki MediaPlayerObj (mode=1) oynat/duraklat |
 | `RADIO_NEXT / RADIO_PREV` | Radyo modundaki MediaPlayerObj (mode=1) sonraki/önceki |
-
+| `MP_STATUS:id:mode:state:title:elapsed:duration:remaining:storage` | MP_STATUS komutunun bilgi yanıtı (bkz. Controls — MP_STATUS). Ek olarak genel `ACK_OK` de gönderilir. |
+| `ACK_OK:MP_MODE:id:mode` | MP_MODE onayı (mode=0 MP3 / mode=1 RADYO) |
+| `ACK_OK:MP_PLAY:id` | MP_PLAY onayı |
+| `ACK_OK:MP_PAUSE:id` | MP_PAUSE onayı |
+| `ACK_OK:MP_STOP:id` | MP_STOP onayı |
+| `ACK_OK:MP_NEXT:id` | MP_NEXT onayı |
+| `ACK_OK:MP_PREV:id` | MP_PREV onayı |
+| `ACK_OK:MP_VOL_UP:id` | MP_VOL_UP onayı |
+| `ACK_OK:MP_VOL_DOWN:id` | MP_VOL_DOWN onayı |
+| `ACK_OK:MP_MUTE:id:isMuted` | MP_MUTE onayı (isMuted=0 sesli / 1 sessiz) |
+| `ERR:MP:OBJ_NOT_FOUND:id` | MP_* komutunda MediaPlayerObj bulunamadı |
+| `ERR:MP:UNKNOWN_ACTION:action` | Bilinmeyen MP_* alt komutu |
+| `ERR:MP:NO_RADIO_APP` | MP_PLAY (radyo modu) — FM uygulaması tanımlı değil |
+| `ERR:MP_STATUS:OBJ_NOT_FOUND:id` | MP_STATUS — MediaPlayerObj bulunamadı |
+| `SENSOR_LIST:sensör1,sensör2,...` | Mevcut sensör listesi (SENSOR_LIST komutuna yanıt). Örn: `SENSOR_LIST:light,accel,gyro,mag,prox,step,pressure,battery,gps` |
+| `SENSOR_DATA:name,values` | Sensör verisi (periyodik, SENSOR_START ile başlatılır). `values` sensöre göre değişir — ayrıntı için aşağıdaki Sensör Veri Formatları bölümüne bakın. |
+| `SENSOR_INFO:name,type=N,vendor=X,unit=Y,range=min..max` | Sensör detay satırı (SENSOR_INFO komutuna yanıt). Her satır bir sensör. |
+| `SENSOR_INFO:DONE` | Sensör bilgisi listesi bitti işareti |
+| `ACK_OK:SENSOR_START:name:intervalMs` | Sensör başlatma onayı |
+| `ACK_OK:SENSOR_STOP:name` | Sensör durdurma onayı (belirli sensör) |
+| `ACK_OK:SENSOR_STOP:ALL` | Sensör durdurma onayı (tümü) |
+| `ERR:SENSOR_NOT_FOUND:name` | Geçersiz sensör ismi |
+| `ERR:SENSOR_NOT_AVAILABLE:name` | Sensör cihazda mevcut değil |
+| `ERR:SENSOR_REGISTER_FAILED:name` | Sensör dinleyici kayıt hatası |
+| `ERR:SENSOR:MANAGER_NULL` | Sensör yöneticisi başlatılamadı (nadir) |
+| `GPS_STATUS:on/off:streaming/idle` | GPS durum yanıtı (bkz. Controls — GPS_STATUS). Örn: `GPS_STATUS:on:idle` |
+| `ACK_OK:GPS_ENABLE` | Konum ayarları ekranı açıldı onayı |
+| `ERR:GPS_LOCATION_OFF` | Konum servisi kapalı — SENSOR_START,gps başarısız |
+| `ERR:GPS_PERMISSION_DENIED` | Konum izni verilmedi — SENSOR_START,gps başarısız |
+| `ERR:GPS_START_FAILED:hata` | GPS başlatma sırasında beklenmeyen hata |
+| `ERR:GPS_ENABLE:hata` | GPS_ENABLE sırasında hata (nadir) |
 
 ---
 
-*Son güncelleme: 2026-10-03 10:40*
+## Sensör Veri Formatları (SENSOR_DATA)
+
+`SENSOR_START,<name>,<interval>` komutundan sonra her interval'da bir kez gönderilir.
+
+| Sensör | Format | Birim |
+|--------|--------|-------|
+| `light` | `SENSOR_DATA:light,<lux>` | lux |
+| `accel` | `SENSOR_DATA:accel,<x>,<y>,<z>` | m/s² |
+| `gyro` | `SENSOR_DATA:gyro,<x>,<y>,<z>` | rad/s |
+| `mag` | `SENSOR_DATA:mag,<x>,<y>,<z>` | µT |
+| `prox` | `SENSOR_DATA:prox,<cm>` | cm |
+| `step` | `SENSOR_DATA:step,<adım>` | adım |
+| `pressure` | `SENSOR_DATA:pressure,<hPa>` | hPa |
+| `battery` | `SENSOR_DATA:battery,<yüzde>` | % |
+| `gps` | `SENSOR_DATA:gps,<lat>,<lon>,<alt>,<acc>` | °, °, metre, metre |
+
+> 💡 **Not:** Değer aralıkları ve hassasiyet sensöre göre değişir. Örn. `light` 0-3000 lux arası, `pressure` 300-1100 hPa arası. Ayrıntılı aralık bilgisi için **Controls — SENSOR_START** tablosuna bakın.
+
+---
+
+## MP_STATUS Yanıt Formatı
+
+`MP_STATUS,<id>` komutunun cevabı:
+
+```
+MP_STATUS:<id>:<mode>:<state>:<title>:<elapsed>:<duration>:<remaining>:<storage>
+```
+
+| Alan | Değerler | Açıklama |
+|------|----------|----------|
+| `id` | int | MediaPlayerObj id |
+| `mode` | `MP3` / `RADIO` | Aktif mod |
+| `state` | `PLAYING` / `PAUSED` / `STOPPED` | Çalma durumu |
+| `title` | str | Şarkı adı (virgül ve iki nokta → boşluk) |
+| `elapsed` | int (saniye) | Geçen süre |
+| `duration` | int (saniye) | Toplam süre |
+| `remaining` | int (saniye) | Kalan süre |
+| `storage` | `INTERNAL` / `SD` / `NETWORK` / `NONE` | Kaynak konumu |
+
+**Örnek:**
+```
+MP_STATUS:201:MP3:PLAYING:VIDA LOCA:35:236:201:SD
+```
+
+> 💡 MP_STATUS bir **bilgi yanıtı** olduğu için ek olarak genel `ACK_OK` de gönderilir.
+
+---
+
+*Son güncelleme: 2026-10-17*
