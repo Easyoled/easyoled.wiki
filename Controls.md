@@ -39,6 +39,23 @@ tarafından gönderilir ve uygulama tarafından işlenir.
 - [RADIO_MUTE](#radio-mute)
 - [RADIO_STOP](#radio-stop)
 - [RADIO_STATUS](#radio-status)
+- [MP_MODE](#mp_mode)
+- [MP_PLAY](#mp_play)
+- [MP_PAUSE](#mp_pause)
+- [MP_STOP](#mp_stop)
+- [MP_TOGGLE](#mp_toggle)
+- [MP_NEXT](#mp_next)
+- [MP_PREV](#mp_prev)
+- [MP_VOL_UP](#mp_vol_up)
+- [MP_VOL_DOWN](#mp_vol_down)
+- [MP_MUTE](#mp_mute)
+- [MP_STATUS](#mp_status)
+- [SENSOR_LIST](#sensor_list)
+- [SENSOR_INFO](#sensor_info)
+- [SENSOR_START](#sensor_start)
+- [SENSOR_STOP](#sensor_stop)
+- [GPS_STATUS](#gps_status)
+- [GPS_ENABLE](#gps_enable)
 - [VU_SOURCE](#vu-source)
 - [VU_START](#vu-start)
 - [VU_STOP](#vu-stop)
@@ -75,6 +92,7 @@ Hedef değer:
 - Battery: currentLevel
 - MediaPlayer: playState
 - SegmentedBar: currentValue
+- Needle: angle
 
 ### Parametreler
 
@@ -178,7 +196,11 @@ Nesneyi yeni koordinata taşır. SAVESCENE'e kaydedilir (kalıcı).
 
 MOVE,id,x,y
 
-Desteklenen: Pixel, Image, Text, Rect, Triangle, Circle, Thermometer, Clock, Battery
+DESTEKLENEN NESNELER (v3.5 — genişletildi):
+- Tek nokta (x,y): Pixel, Rect, Button, Text, Image, Triangle, Circle, Thermometer, Clock, Battery, TriState, QRCode, Wave, ImageMap, SegmentedBar, Message, ScrollText, RadioList, MediaPlayer, ActionButton, Ruler, Radio, Progress, Switch, ListBox, Slider, DigitalClock, MultiStateIcon, RectRnd, ComboBox, Group, Gif
+- Merkez (cx,cy): RoundSlider/POT, Encoder, ColorPicker, Gauge, Needle
+- cx + topY: Thermometer
+- startX + startY: Line
 
 ### Parametreler
 
@@ -303,7 +325,7 @@ Sayfa arka plan resmini kaldırır.
 
 Tüm sayfaların kalıcı tasarımını JSON dosyasına kaydeder.
 
-SAVE_SCENE,slot (1-10)
+SAVE_SCENE,slot (0-9)
 
 KAYDEDİLEN:
 - Tüm nesneler ve tüm parametreleri
@@ -315,11 +337,13 @@ KAYDEDİLMEYEN:
 - U komutuyla yapılan hızlı güncellemeler
 - Timer/radyo/mediaplayer runtime durumu
 
+NOT (v3.5): Android 10+ SAF uyumlu. Dosya `scene_<slot>.json` olarak `oledresim/` kök klasörüne yazılır.
+
 ### Parametreler
 
 | # | İsim | Tip | Varsayılan |
 |---|------|-----|------------|
-| 1 | `slot` | `int` | 1 |
+| 1 | `slot` | `int` | 0 |
 
 ---
 
@@ -327,7 +351,7 @@ KAYDEDİLMEYEN:
 
 Kaydedilmiş sahneyi geri yükler.
 
-RESTORE_SCENE,slot (1-10)
+RESTORE_SCENE,slot (0-9)
 
 NOT: Timer'lı nesneler (DCLOCK, Clock, ScrollText, Gif) yeniden başlatılır.
 
@@ -335,7 +359,7 @@ NOT: Timer'lı nesneler (DCLOCK, Clock, ScrollText, Gif) yeniden başlatılır.
 
 | # | İsim | Tip | Varsayılan |
 |---|------|-----|------------|
-| 1 | `slot` | `int` | 1 |
+| 1 | `slot` | `int` | 0 |
 
 ---
 
@@ -431,8 +455,6 @@ KULLANILMIYOR. Fontlar font.txt dosyasına tanımlanıyor. Bu şekilde program a
 
   Not: font dosyaları, oledresim/fonts/ klasöründen yüklenir.
 
-
-
 ---
 
 ## ALARM_MESSAGE
@@ -467,6 +489,8 @@ Hava durumu verisi çeker.
 WEATHER,şehir,ülkeKodu,intervalDk
 
 Yanıt: WEATHER_DATA:temp,feels,min,max,humidity,pressure,windSpeed,windDeg,main,desc,icon,sunrise,sunset
+
+NOT (v3.5): İlk istek öncesi otomatik ağ kontrolü yapılır. WiFi kapalıysa kullanıcıya dialog gösterilir, açması istenir. 5 saniye içinde bağlantı kurulamazsa `ERR:WEATHER:NETWORK_ERROR` döner.
 
 ### Parametreler
 
@@ -539,6 +563,347 @@ Radyoyu durdurur. (alias: RSTOP)
 Radyo durumunu döner. (alias: RSTATUS)
 
 Yanıt: RADIO_STATUS:PLAYING:UNMUTED:isim:url
+
+---
+
+## MP_MODE
+
+MediaPlayer modunu değiştirir (v3.5).
+
+PARAMETRELER:
+  mode = 0 → MP3 (yerel müzik — MediaStore)
+  mode = 1 → RADYO (FM uygulaması)
+
+ÖRNEK:
+  MP_MODE,201,0  → MP3 moduna geç
+  MP_MODE,201,1  → Radyo moduna geç
+
+Yanıt: ACK_OK:MP_MODE:<id>:<mode>
+
+NOT: MP3 modunda müzik çalarken MediaStore taranır, son kayıtlı index'ten başlar. Radyo moduna geçildiğinde FM uygulaması arka planda kalır, tekrar MP3'e dönünce eski index korunur.
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+| 2 | `mode` | `choice` (0 / 1) | 0 |
+
+---
+
+## MP_PLAY
+
+MediaPlayer'ı çalmaya başlar (v3.5).
+
+DAVRANIŞ (MP3 modu):
+  1) İlk açılış → MediaStore taranır, son kayıtlı index'ten başlar
+  2) STOP sonrası → aynı şarkı BAŞTAN başlar
+  3) PAUSE sonrası → kaldığı saniyeden devam eder
+  4) Zaten çalıyorsa → hiçbir şey yapmaz
+
+RADYO modunda: FM uygulamasını açar.
+
+Yanıt: ACK_OK:MP_PLAY:<id>
+
+NOT: UI kaynaklı tetiklemeler (MediaPlayerObj butonu, ActionButton) MEDIA_PLAY mesajı yollar ve ACK beklemez. Bu komut Arduino içindir.
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_PAUSE
+
+MediaPlayer'ı duraklatır (v3.5). Şarkı kaldığı saniyede kalır; sonraki MP_PLAY aynı yerden devam eder.
+
+Yanıt: ACK_OK:MP_PAUSE:<id>
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_STOP
+
+MediaPlayer'ı durdurur ve player'ı serbest bırakır (v3.5).
+
+ÖNEMLİ: STOP sonrası MP_PLAY çağrılırsa aynı şarkı BAŞTAN başlar (PAUSE'dan farkı budur).
+
+Radyo modunda: radyo yayınını durdurur.
+
+Yanıt: ACK_OK:MP_STOP:<id>
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_TOGGLE
+
+MediaPlayer çal/duraklat geçişi (v3.5). Çalıyorsa duraklatır, duraklıysa çalar.
+
+Yanıt: ACK_OK:MP_PLAY:<id> VEYA ACK_OK:MP_PAUSE:<id> (duruma göre)
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_NEXT
+
+Sonraki şarkıya geçer (v3.5). Sadece MP3 modunda geçerlidir.
+
+Şarkı listesi MediaStore'dan gelir, alfabetik sıralıdır.
+
+Yanıt: ACK_OK:MP_NEXT:<id>
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_PREV
+
+Önceki şarkıya geçer (v3.5). Sadece MP3 modunda geçerlidir.
+
+Listenin başındaysan son şarkıya döner (döngüsel).
+
+Yanıt: ACK_OK:MP_PREV:<id>
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_VOL_UP
+
+Sistem müzik sesini bir kademe artırır (v3.5).
+
+STREAM_MUSIC kanalı kullanılır (Huawei uyumu için özellikle bu kanal seçildi).
+
+Yanıt: ACK_OK:MP_VOL_UP:<id>
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_VOL_DOWN
+
+Sistem müzik sesini bir kademe azaltır (v3.5).
+
+STREAM_MUSIC kanalı kullanılır.
+
+Yanıt: ACK_OK:MP_VOL_DOWN:<id>
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_MUTE
+
+Sessize al/aç geçişi (v3.5).
+
+⚠️ v3.5 SINIRLAMASI:
+  Şu an sadece RADYO sesini toggle eder.
+  MP3 modunda etkisizdir (v3.6'da düzeltilecek).
+
+Yanıt: ACK_OK:MP_MUTE:<id>:<0|1> (0=sesli, 1=sessiz)
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## MP_STATUS
+
+MediaPlayer anlık durum bilgisi ister (v3.5).
+
+BİLGİ YANITI FORMATI:
+  MP_STATUS:<id>:<mode>:<state>:<title>:<elapsed>:<duration>:<remaining>:<storage>
+
+  mode      = MP3 | RADIO
+  state     = PLAYING | PAUSED | STOPPED
+  title     = Şarkı adı (virgül/iki nokta → boşluk)
+  elapsed   = Geçen süre (saniye)
+  duration  = Toplam süre (saniye)
+  remaining = Kalan süre (saniye)
+  storage   = INTERNAL | SD | NETWORK | NONE
+
+ÖRNEK YANIT:
+  MP_STATUS:201:MP3:PLAYING:VIDA LOCA:35:236:201:SD
+
+NOT: MP_STATUS bilgi yanıtı olduğu için ek olarak genel ACK_OK de gönderilir.
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 201 |
+
+---
+
+## SENSOR_LIST
+
+Cihazda mevcut sensörleri listeler (v3.5).
+
+YANIT FORMATI:
+  SENSOR_LIST:<sensör1>,<sensör2>,...
+
+ÖRNEK YANIT:
+  SENSOR_LIST:light,accel,gyro,mag,prox,step,pressure,battery,gps
+
+NOT: Cihazda olmayan sensörler listede görünmez.
+
+---
+
+## SENSOR_INFO
+
+Her sensörün detayını satır satır döner (v3.5).
+
+SATIR FORMATI:
+  SENSOR_INFO:<isim>,type=<n>,vendor=<str>,unit=<str>,range=<min>..<max>
+
+BİTİŞ:
+  SENSOR_INFO:DONE
+
+ÖRNEK YANIT:
+  SENSOR_INFO:light,type=5,vendor=...,unit=lux,range=0.0..3000.0
+  SENSOR_INFO:accel,type=1,vendor=...,unit=m/s²,range=-39.2..39.2
+  ...
+  SENSOR_INFO:DONE
+
+---
+
+## SENSOR_START
+
+Belirtilen sensörü başlatır (v3.5).
+
+PARAMETRELER:
+  name     = sensör ismi (aşağıdaki tablodan)
+  interval = gönderim periyodu (ms), 50-60000 arası, default 500
+
+KURAL: Aynı anda SADECE BİR sensör aktif olabilir.
+Yeni SENSOR_START gelirse önceki sensör otomatik kapatılır.
+
+DESTEKLENEN SENSÖRLER:
+
+| İsim | Veri | Aralık | Birim |
+|------|------|--------|-------|
+| light | SENSOR_DATA:light,<lux> | 0 – 3000+ | lux |
+| accel | SENSOR_DATA:accel,<x>,<y>,<z> | -39.2 – +39.2 | m/s² |
+| gyro | SENSOR_DATA:gyro,<x>,<y>,<z> | -34.9 – +34.9 | rad/s |
+| mag | SENSOR_DATA:mag,<x>,<y>,<z> | -200 – +200 | µT |
+| prox | SENSOR_DATA:prox,<cm> | 0 – 5 | cm |
+| step | SENSOR_DATA:step,<adım> | 0+ | adım |
+| pressure | SENSOR_DATA:pressure,<hPa> | 300 – 1100 | hPa |
+| battery | SENSOR_DATA:battery,<yüzde> | 0 – 100 | % |
+| gps | SENSOR_DATA:gps,<lat>,<lon>,<alt>,<acc> | -90..90, -180..180 | °, m |
+
+İlk gönderim interval ms sonra başlar.
+
+Yanıt: ACK_OK:SENSOR_START:<name>:<interval>
+Hata : ERR:SENSOR_NOT_FOUND:<name> / ERR:SENSOR_NOT_AVAILABLE:<name>
+
+NOT: GPS için konum servisi açık olmalıdır. Kapalıysa `ERR:GPS_LOCATION_OFF` döner.
+
+İlgili: SENSOR_STOP, SENSOR_LIST, SENSOR_INFO
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `name` | `choice` (light / accel / gyro / mag / prox / step / pressure / battery / gps) | light |
+| 2 | `interval` | `int` | 500 |
+
+---
+
+## SENSOR_STOP
+
+Sensörü durdurur (v3.5).
+
+PARAMETRE:
+  name = opsiyonel. Verilirse sadece o sensörü durdurur.
+         Verilmezse TÜM aktif sensörü durdurur.
+
+ÖRNEK:
+  SENSOR_STOP,light  → sadece ışık sensörünü durdur
+  SENSOR_STOP        → tümünü durdur
+
+Yanıt: ACK_OK:SENSOR_STOP:<name> VEYA ACK_OK:SENSOR_STOP:ALL
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `name` | `str` | *(opsiyonel)* |
+
+---
+
+## GPS_STATUS
+
+Mevcut GPS durumunu döner (v3.5).
+
+YANIT FORMATI:
+  GPS_STATUS:<on|off>:<streaming|idle>
+
+  on/off    = sistem konum servisi açık mı?
+  streaming = sensör olarak aktif mi (SENSOR_START,gps ile başlatıldı)
+  idle      = şu an veri akmıyor
+
+ÖRNEK YANITLAR:
+  GPS_STATUS:on:idle       → konum açık ama veri akmıyor
+  GPS_STATUS:on:streaming  → konum açık, gps sensörü aktif veri yolluyor
+  GPS_STATUS:off:idle      → konum kapalı
+
+NOT: GPS veri akışı SENSOR_START,gps,<ms> ile başlatılır.
+     Ayrı bir GPS_START komutu YOKTUR.
+
+---
+
+## GPS_ENABLE
+
+Sistem konum ayarları ekranını açar (v3.5). Kullanıcı manuel olarak konumu açar.
+
+KULLANIM:
+  1) GPS_STATUS → off dönerse
+  2) GPS_ENABLE → ayarlar açılır
+  3) Kullanıcı konumu açar
+  4) SENSOR_START,gps,<ms> → veri akışı başlar
+
+İZİNLER:
+  - ACCESS_FINE_LOCATION (zorunlu)
+  - ACCESS_COARSE_LOCATION (zorunlu)
+
+Yanıt: ACK_OK:GPS_ENABLE
 
 ---
 
@@ -730,4 +1095,4 @@ Gizlenmiş ☰ menüyü tekrar gösterir.
 
 ---
 
-*Son güncelleme: 2026-10-03 10:40*
+*Son güncelleme: 2026-10-17*
