@@ -961,6 +961,10 @@ NOT: Dosya bulunamazsa ERR:IMAGE:id:FILE_NOT_FOUND gönderilir.
 
 bgColorAlpha: Arka plan renginin ayrı saydamlık çarpanı (0.0-1.0, default 1.0). bgColor'ın kendi alpha değeriyle ÇARPILIR. Örnek: bgColor=#80FF0000 (%50 kırmızı) ve bgColorAlpha=0.5 → ekranda %25 kırmızı görünür.
 
+shape: 0=Kare/dikdörtgen (varsayılan; x,y=sol üst köşe, width/height=pencere boyutu). 1=Dairesel pencere (x,y=MERKEZ, width=ÇAP, yarıçap=width/2). Yuvarlak modda height görmezden gelinir, dokunma algılama dairededir.
+
+Örnek (yuvarlak): IMAGE,10,200,200,150,150,kadran.png,100,1.0,TRANSPARENT,GRAY,0,0,-1,-1,-1,0,1.0,1 → çap=150px daire, merkez=(200,200).
+
 ### Parametreler
 
 | # | İsim | Tip | Varsayılan |
@@ -980,6 +984,7 @@ bgColorAlpha: Arka plan renginin ayrı saydamlık çarpanı (0.0-1.0, default 1.
 | 13 | `pivot` | `str` | -1,-1 |
 | 14 | `scaleType` | `choice` (0 / 1 / 2) | 0 |
 | 15 | `bgColorAlpha` | `float` | 1.0 |
+| 16 | `shape` | `choice` (0 / 1) | 0 |
 
 ### Güncelleme Örnekleri
 
@@ -994,6 +999,8 @@ SETSTATE,id,borderColor,#FF0000
 SETSTATE,id,cornerRadius,20
 SETSTATE,id,bgColorAlpha,0.5
 ```
+
+> ⚠️ **Not:** `shape` parametresi `val` olduğu için **SETSTATE ile değiştirilemez**. Sadece CREATE aşamasında (IMAGE komutu ile) belirlenir. Runtime'da yuvarlak ↔ kare geçişi yapılamaz.
 
 ---
 
@@ -1067,6 +1074,16 @@ id: Benzersiz nesne kimliği
 NOT: Dokununca oynat/duraklat geçişi yapar.
 NOT: Dosya bulunamazsa ERR:GIF:id:FILE_NOT_FOUND gönderilir.
 
+speed: Oynatma hızı (0.25x - 4.0x arası, default 1.0).
+  0.25 = çok yavaş
+  0.5  = yavaş çekim
+  1.0  = normal
+  2.0  = hızlı
+  4.0  = çok hızlı
+GIF motoru seviyesinde uygulanır (GifDrawable.setSpeed) + timer interval = 50ms/speed, min 15ms CPU koruması.
+
+Örnek: GIF_LOAD,5,100,100,200,200,anim.gif,1,TRANSPARENT,0,TRANSPARENT,2,0,2.0 → 2x hızda oynar.
+
 ### Parametreler
 
 | # | İsim | Tip | Varsayılan |
@@ -1083,6 +1100,7 @@ NOT: Dosya bulunamazsa ERR:GIF:id:FILE_NOT_FOUND gönderilir.
 | 10 | `borderColor` | `color` | TRANSPARENT |
 | 11 | `borderWidth` | `float` | 2 |
 | 12 | `rotation` | `float` | 0 |
+| 13 | `speed` | `float` | 1.0 |
 
 ### Güncelleme Örnekleri
 
@@ -1094,6 +1112,8 @@ UPDATE,id,resume
 SETSTATE,id,rotation,45
 SETSTATE,id,cornerRadius,20
 ```
+
+> ⚠️ **Not:** `speed` parametresi `val` olduğu için **SETSTATE ile değiştirilemez**. Sadece CREATE aşamasında (GIF_LOAD komutu ile) belirlenir. Runtime'da hız değiştirilemez.
 
 ---
 
@@ -1245,9 +1265,10 @@ id: Benzersiz nesne kimliği
  playState: 0=Play simgesi göster, 1=Pause simgesi göster
  mode: 0=MP3 (yerel müzik), 1=RADYO (FM uygulaması açar)
 
-OTOMATİK: Nesnenin altında MP3/RADYO etiketi gösterilir.
+OTOMATİK: Nesnenin altında MP3/RADYO etiketi gösterilir. Etiket boyutu v3.5'ten itibaren `width / 10` formülüyle ölçeklenir (min 14px, max 72px). Örn. width=400 → 40px, width=120 → 14px, width=800 → 72px.
 NOT: Dokununca MEDIA_PLAY/MEDIA_PAUSE/MEDIA_NEXT/MEDIA_PREV/MEDIA_VOL_UP/MEDIA_VOL_DOWN gönderilir.
 NOT: MP3 modunda müzik çalarken internal VU metre bağlanabilir (VU_SOURCE komutu ile).
+NOT: Arduino'dan uzaktan kontrol için MP_* komut ailesini kullanın (bkz. Controls sayfası).
 
 ### Parametreler
 
@@ -1812,4 +1833,4 @@ SETSTATE,id,alpha,0.5
 
 ---
 
-*Son güncelleme: 2026-10-03 10:40*
+*Son güncelleme: 2026-10-17*
