@@ -201,7 +201,7 @@ Design'ın en güçlü özelliği — **Arduino olmadan** test:
 
 ## 🔗 Dış Bağlantı
 
-📥 **[Design İndir (rolling tag)](https://github.com/Easyoled/easyoled/releases/tag/easyoled_design)**
+📥 **[Design İndir (rolling tag)](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design)**
 
 ---
 
