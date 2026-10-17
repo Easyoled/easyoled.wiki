@@ -445,6 +445,21 @@ oledresim/
 
 ## 🚀 İlk Çalıştırma Adımları
 
+### 🎨 Tasarım Yap (Önce Bu!)
+
+Panelinizi tasarlamak için **EasyOLED Design** programını kullanın:
+
+1. [**📥 EasyOLED Design İndir (Windows)**](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design)
+2. Programı aç → Bluetooth'u bağla → nesneleri yerleştir
+3. **File → Save** ile `.json` olarak kaydet
+4. `.json`'u telefona `oledresim/` altına kopyala
+
+> 💡 **Arduino kartı olmadan test:** Design, telefonla **doğrudan Bluetooth** üzerinden konuşur. Arduino'ya bağlanmadan tasarımı deneyebilirsin.
+
+📖 Detaylı kılavuz → [EasyOLED Design Wiki](https://github.com/Easyoled/easyoled/wiki/EasyOLED%E2%80%90Design)
+
+---
+
 Klasör seçimi tamamlandıktan sonra Arduino ile test etmeye hazırsın.
 
 ### Bağlantı Seçenekleri
