@@ -6,7 +6,9 @@ sonra ilk adımdan itibaren tüm kritik adımları kapsar:
 1. Uygulama kurulumu ve klasör seçimi (özet)
 2. HC-05 Bluetooth veya FT232RL USB-OTG ile Arduino bağlantısı
 3. İlk test komutu
-4. **Arduino'suz test** — EasyOLED Design programı ile PC'den deneme
+4. **Arduino'suz test** — EasyOLED Design programı ile PC'den deneme 
+📥 **[Son Sürümü İndir](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design)** ← Rolling tag
+
 
 > 💡 **İlk kez kullanıyorsan:** Önce [Installation](Installation) sayfasını
 > oku. Orada izinler, klasör yapısı ve yaygın kurulum hataları detaylı
