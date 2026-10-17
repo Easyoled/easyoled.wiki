@@ -7,7 +7,7 @@
 - [Installation](Installation)
 - [Quick Start](Quick-Start)
 - [Python Setup](Python_Setup)
-- [EasyOLED_Design for win](https://github.com/Easyoled/easyoled/wiki/EasyOLED-Design)  
+- [EasyOLED_Design for win](https://github.com/Easyoled/easyoled/wiki/EasyOLED‐Design)  
 
 **Referans**
 - [Objects](Objects)
