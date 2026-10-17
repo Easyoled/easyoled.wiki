@@ -37,7 +37,7 @@
 
 ## 📚 Documentation
 
-- [**EasyOLED Design**](EasyOLED-Design) — **PC tasarım aracı** (masaüstü, Arduino'suz test)
+- [**EasyOLED Design**](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design) — **PC tasarım aracı** (masaüstü, Arduino'suz test)
 - [Installation](Installation) — APK kurulumu, izinler, klasör yapısı
 - [Quick Start](Quick-Start) — 5 dakikada ilk panel
 - [Python Setup](Python_Setup) — Python araçları kurulumu
