@@ -49,7 +49,7 @@ Veri:     Arduino → Serial → EasyOLED → Ekran
 
 ### Adımlar
 
-1. **[Son sürümü indir](https://github.com/Easyoled/easyoled/releases/tag/easyoled_design)**
+1. **[Son sürümü indir](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design)**
 2. `.zip` dosyasını bir klasöre çıkart
 3. `EasyOLED_Design.exe` dosyasına çift tıkla
 4. Windows SmartScreen uyarısı çıkarsa → **"Yine de çalıştır"**
