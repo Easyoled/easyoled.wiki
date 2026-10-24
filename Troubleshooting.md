@@ -872,6 +872,14 @@ DCLOCK) tut.
 
 ---
 
+## 📌 Bilinen Sınırlamalar
+
+### Android 6.0'da Sayfa 10 Titremesi
+Sayfa 10 (Inspector) dolu olduğunda **Android 6.0** cihazlarda görsel titreme olabilir. Android'in eski `Bitmap` yönetiminden kaynaklanır. Android 7.0+ cihazlarda sorun yoktur. *(Program bug'ı değildir.)*
+
+### UNO SoftwareSerial + 115200 Baud
+Bazı Arduino UNO klonlarında 115200 baud'da soft-serial bit hatası görülebilir. Eğer USB üzerinden veri kaybı yaşıyorsanız Arduino'da `SoftwareSerial.begin(38400)` kullanın. *(v3.6.0'da uygulama içinden USB hız seçimi eklenecek).*
+
 ## Hâlâ Çözemedim
 
 Sorunun burada yoksa:
