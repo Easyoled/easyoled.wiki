@@ -11,10 +11,10 @@
 
 ---
 
-## 📌 Mevcut Sürüm: **v3.5.0**
+## 📌 Mevcut Sürüm: **v3.5.1**
 
-[- **⬇️ En Son Sürümü İndir (EasyOLED-v3.5.0.apk)**](https://github.com/Easyoled/easyoled/releases/latest)
-- 🎨 **Tasarım aracı:** [**EasyOLED Design (PC)**](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design)
+[**⬇️ En Son Sürümü İndir (EasyOLED-v3.5.1.apk)**](https://github.com/Easyoled/easyoled/releases/latest)
+
 - **Gereksinim:** Android 6.0 (Marshmallow) ve üzeri
 
 ### 🆕 v3.5'te Ne Yeni? (Özet)
