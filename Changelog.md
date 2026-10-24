@@ -10,6 +10,27 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır:
 - **PATCH** — Geriye uyumlu hata düzeltmesi
 
 ---
+## [v3.5.1] — 2026-10-24
+
+**Ana odak:** Performans optimizasyonları, LINK rendering fix, USB chunk buffering.
+
+### 🚀 Performans
+- **Render Intersect:** Sadece kirli bölgeyle kesişen nesneler çizilir (SKIP optimizasyonu).
+- **Render Batching:** 16ms'lik frame batching (100 UPDATE = ~15 render).
+- **Text Fast-Path:** Sabit boyutlu Text'lerde font ölçümü iptal edildi.
+- **U Komutu Text Desteği:** `U,textId,val` artık Text güncelliyor.
+
+### 🔧 Düzeltmeler
+- **LINK:** Pasif sayfadaki hedef güncellenince, aktif sayfadaki Text anında render edilir.
+- **USB:** Uzun komutlar için chunk buffering eklendi.
+
+### 📝 Bilinen Sınırlamalar
+- Android 6.0'da 10. sayfa titremesi (platform bug'ı, program bug'ı değil).
+- UNO SoftwareSerial 115200 (v3.6'da USB Baud Rate seçimi eklenecek).
+
+---
+
+
 
 ## [v3.5.0] — 2026
 
