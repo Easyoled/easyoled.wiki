@@ -123,6 +123,7 @@ DESTEKLENEN NESNELER:
 - Ruler (currentValue)
 - RoundSlider/POT (currentValue)
 - Battery (currentLevel)
+- **TextObj (text) ← v3.5.1 YENİ**
 
 ### Parametreler
 
