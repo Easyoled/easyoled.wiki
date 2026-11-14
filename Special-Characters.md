@@ -1,11 +1,14 @@
 # Özel Karakterler
 
-EasyOLED, Türkçe karakterleri, emoji ve sembolleri destekler. Ancak
-Arduino IDE'nin sürümüne ve kullandığın fontlara göre **3 farklı
-yöntemden** birini seçmen gerekir.
+EasyOLED, Türkçe karakterleri, emoji ve sembolleri destekler. Ayrıca
+`TEXT` nesnesinde **`\n` (newline)** ile çok satırlı metin yazabilirsin —
+kutu boyutu otomatik büyür.
 
-Bu sayfa üç yöntemi, avantaj/dezavantajlarını ve her birinin örneklerini
-içerir.
+Ancak Türkçe/emoji için Arduino IDE'nin sürümüne ve kullandığın fontlara
+göre **3 farklı yöntemden** birini seçmen gerekir.
+
+Bu sayfa üç yöntemi, çok satırlı metni, avantaj/dezavantajlarını ve her
+birinin örneklerini içerir.
 
 ---
 
@@ -16,9 +19,11 @@ içerir.
 | **1. UTF-8 doğrudan** | Arduino IDE 1.6+ + modern font | `"Merhaba Dünya"` |
 | **2. Önek sistemi** | UTF-8 sorunluysa / garantili | `"Merhaba DUU_nya"` |
 | **3. Unicode escape** | Emoji / özel sembol | `"Merhaba \u00DCnya"` |
+| **4. Çok satırlı (`\n`)** | Metni birden çok satıra böl | `"Satır1\\nSatır2"` |
 
 > 💡 **Öneri:** Önce **1. yöntemi** dene. Çalışmazsa **2. yönteme** geç.
-> Emoji veya nadir sembol için **3. yöntem** şart.
+> Emoji veya nadir sembol için **3. yöntem** şart. Çok satırlı metin için
+> her zaman `\n` kullanabilirsin (diğer yöntemlerle birlikte çalışır).
 
 ---
 
@@ -177,6 +182,171 @@ bt.println("TEXT,1,\\u0130stanbul \\u00E7ok g\\u00FCzel,50,150,24");
 > ⚠️ **C++ string escape:** Arduino C++ olduğu için `\u` öncesinde
 > **çift backslash** (`\\u`) kullanmalısın. Aksi halde C++ derleyicisi
 > kendisi yorumlar ve bozar.
+
+---
+
+## 📝 Yöntem 4 — Çok Satırlı Metin (`\n`)
+
+`TEXT` nesnesi, **`\n`** (newline) karakteri ile birden çok satıra bölünebilir.
+Bu özellik özellikle paneller, çok satırlı durum göstergeleri ve etiketli
+kartlar için idealdir.
+
+### Temel Kullanım
+
+`TEXT` komutunda metin içine `\n` koy:
+
+```cpp
+// Arduino — çift backslash (\\) gerekli
+bt.println("TEXT,1,Satir 1\\nSatir 2\\nSatir 3,100,100,24,#FFFFFF,LEFT");
+```
+
+**Çıktı:**
+```
+Satir 1
+Satir 2
+Satir 3
+```
+
+> ⚠️ **C++'da tek `\n` çalışmaz.** Arduino C++ olduğu için `\\n` yazman
+> gerekir. Aksi halde C++ derleyicisi `\n`'i kendisi yorumlar ve parser'a
+> **gerçek satır atlama** olarak değil, **boşluk** olarak gider.
+
+---
+
+### ⭐ v3.6.0 YENİLİK — Otomatik Kutu Boyutlandırma
+
+**Önceki sürümlerde (v3.5 ve öncesi):** `\n` ile satır atlasan bile kutu
+**1 satır** olarak hesaplanıyordu. Metin kutunun dışına taşıyordu.
+
+**v3.6.0'dan itibaren:** Kutu boyutu **gerçek metin yüksekliğine** göre
+otomatik hesaplanıyor. `\n` ile kaç satır olursa kutu o kadar büyür.
+
+**Formül (auto mod):**
+```
+Kutu yüksekliği = (satır_sayısı - 1) × satır_aralığı + tek_satır_yüksekliği + 2×padding
+Kutu genişliği  = en_uzun_satır_genişliği + 2×padding
+```
+
+`lineHeight = textSize × 1.3f` (sabit çarpan).
+
+#### Örnek — 3 satırlık metin, otomatik kutu
+
+```cpp
+bt.println("TEXT,1,Sıcaklık: 25°C\\nNem: 65%\\nBasınç: 1013 hPa,100,100,28,#FFFFFF,CENTER,1,1,TRANSPARENT,1.0,0,0,0,0,TRANSPARENT,2,0,8,,1.0,0,0");
+//                                                                                                                 ↑width=0  ↑height=0
+```
+
+- `width=0, height=0` → **auto mod**
+- Kutu en uzun satıra göre genişler (`"Basınç: 1013 hPa"` ≈ 220px + 16px padding)
+- Kutu 3 satıra göre yükselir (`2 × 36.4 + 28 + 16` ≈ 116px)
+- **Metin kutunun içinde tamamen sığar**
+
+#### Örnek — Sabit kutu (kullanıcı boyut verir)
+
+```cpp
+bt.println("TEXT,1,Satir 1\\nSatir 2,100,100,28,#FFFFFF,LEFT,1,1,TRANSPARENT,1.0,0,0,300,120,TRANSPARENT,2,0,8,,1.0,0,0");
+//                                                                                                        ↑width=300 ↑height=120
+```
+
+- `width=300, height=120` → **fixed box**
+- Kullanıcı boyut verdiği için otomatik büyümez
+- Metin fixed kutuya sığmazsa **kullanıcı sorumludur** (kırpar veya `textSize` küçültür)
+
+> 💡 **Tavsiye:** Çoğu proje için `width=0, height=0` (auto) kullan. Kutu
+> boyutunu metne göre otomatik hesaplar, bir daha düşünmene gerek kalmaz.
+
+---
+
+### Türkçe + `\n` Kombinasyonu
+
+```cpp
+// Önek sistemi + çok satırlı
+bt.println("TEXT,1,SS_ehir: II_stanbul\\nSicaklik: 25\\u00B0C\\nDurum: Aktif,100,100,28");
+```
+
+**Çıktı:**
+```
+Şehir: İstanbul
+Sicaklik: 25°C
+Durum: Aktif
+```
+
+---
+
+### Emoji + `\n` Kombinasyonu
+
+```cpp
+bt.println("TEXT,1,\\u2705 Sistem Aktif\\n\\u274C Hata Yok\\n\\u26A0\\uFE0F Uyari Yok,100,100,24");
+```
+
+**Çıktı:**
+```
+✅ Sistem Aktif
+❌ Hata Yok
+⚠️ Uyari Yok
+```
+
+---
+
+### `\n` + Diğer TEXT Parametreleri
+
+`\n` diğer tüm TEXT özellikleriyle birlikte çalışır:
+
+| Özellik | Etkisi |
+|---------|--------|
+| `align` (LEFT/CENTER/RIGHT) | Her satır ayrı hizalanır |
+| `direction` (LR/RL/TB/BT) | Tüm blok döndürülür |
+| `angle` (-360..360) | Tüm blok serbest açıyla döner |
+| `bgColor` / `bgImage` | Tek kutu, tüm satırlar |
+| `borderColor` / `borderWidth` | Tek çerçeve, tüm satırlar |
+| `padding` | Tüm satırlar için ortak |
+
+**Örnek — ortalanmış + döndürülmüş + çok satırlı:**
+
+```cpp
+bt.println("TEXT,1,Satir A\\nSatir B\\nSatir C,200,200,32,#FFFFFF,CENTER,1,1,#990000FF,0.8,0,0,300,200,#99FF0000,4,20,15,,1.0,0,0");
+```
+
+- 3 satır ortalanmış
+- Kırmızı yarı saydam arka plan
+- 4px sarı kenarlık
+- 20px yuvarlak köşe
+- 15px padding
+
+---
+
+### 🔴 Sık Yapılan Hatalar
+
+| ❌ Yanlış | ✅ Doğru | Neden |
+|----------|----------|-------|
+| `"...\n..."` (tek backslash) | `"...\\n..."` (çift) | C++ derleyicisi tek `\n`'i yer |
+| `"...\n..."` (TEXT içinde) | `"...\\n..."` (TEXT içinde) | Parser'a `\n` gitmeli, C++'a değil |
+| `width=0, height=50` | `width=0, height=0` | Yarı auto — height sabit kalır, sıkışır |
+| `textSize=60` 3 satır için | `textSize=30` 3 satır için | 3 satır yüksekliği 3× daha fazla, font küçültülmeli |
+
+> 💡 **Pratik test:** Metin ekranda taşıyorsa `textSize` değerini küçült
+> veya `\n` ile satır sayısını artır.
+
+---
+
+### Auto vs Fixed Box Karşılaştırması
+
+| Parametre | `width=0, height=0` (Auto) | `width>0, height>0` (Fixed) |
+|-----------|:---:|:---:|
+| Kutu boyutu | Metne göre otomatik | Kullanıcı belirler |
+| Çok satırlı destek | ✅ Tam | ⚠️ Sığmazsa taşar |
+| Komut yazımı | Kısa | Uzun (2 param daha) |
+| Ne zaman kullan | %90 proje | Sabit layout zorunluysa |
+
+**Auto (önerilen):**
+```
+TEXT,1,Satir 1\\nSatir 2,100,100,32,#FFFFFF,LEFT,...,0,0,...
+```
+
+**Fixed:**
+```
+TEXT,1,Satir 1\\nSatir 2,100,100,32,#FFFFFF,LEFT,...,300,150,...
+```
 
 ---
 
@@ -343,52 +513,6 @@ kalmaz.
 
 ---
 
-## 📝 Çok Satırlı Metin
-
-Metinde `\n` (newline) kullanmak için:
-
-### Arduino Kodu
-
-```cpp
-bt.println("TEXT,1,Satir 1\\nSatir 2\\nSatir 3,50,100,24");
-```
-
-**Çıktı:**
-```
-Satir 1
-Satir 2
-Satir 3
-```
-
-### Türkçe Karakter ile Kombine
-
-```cpp
-bt.println("TEXT,1,Sicaklik: 25\\u00B0C\\nNem: 65%\\nBasinc: 1013 hPa,50,100,24");
-```
-
-**Çıktı:**
-```
-Sicaklik: 25°C
-Nem: 65%
-Basinc: 1013 hPa
-```
-
-### Yeni Satır Önek Sistemi
-
-`\\n` **çift backslash** ile — çünkü C++ derleyicisi `\n` yorumlar.
-
-**Yanlış:**
-```cpp
-bt.println("TEXT,1,Satir 1\nSatir 2,50,100,24");   // ❌ C++'da tek \n olur
-```
-
-**Doğru:**
-```cpp
-bt.println("TEXT,1,Satir 1\\nSatir 2,50,100,24");  // ✅ Parser'a \n gider
-```
-
----
-
 ## 🎯 Hangi Yöntemi Seçmeliyim?
 
 ### Karar Ağacı
@@ -410,6 +534,10 @@ Emoji göndereceksen:
 Sembol (°, ±, →) göndereceksen:
   │
   └─→ Unicode escape (Yöntem 3) — tek yol
+
+Çok satırlı metin göndereceksen:
+  │
+  └─→ \n kullan (Yöntem 4) — diğer yöntemlerle birlikte çalışır
 ```
 
 ### Pratik Öneri
@@ -419,7 +547,8 @@ Sembol (°, ±, →) göndereceksen:
 | **Modern Arduino IDE** + sade Türkçe | UTF-8 (Yöntem 1) |
 | **Eski IDE** veya sorun çıkıyorsa | Önek (Yöntem 2) |
 | **Emoji / sembol** kullanacaksan | Unicode (Yöntem 3) |
-| **Karma proje** | Yöntem 1 + Yöntem 3 karışık |
+| **Çok satırlı metin** | `\n` (Yöntem 4) |
+| **Karma proje** | Yöntem 1 + Yöntem 3 + Yöntem 4 karışık |
 
 ### Hibrit Kullanım
 
@@ -436,9 +565,13 @@ bt.println("TEXT,2,Duurum: II_yi,50,150,24");
 // Emoji — Unicode
 bt.println("TEXT,3,\\u2705 Aktif,50,200,24");
 //          ↑ ✅
+
+// Çok satırlı — \n
+bt.println("TEXT,4,Satir 1\\nSatir 2,50,250,24");
+//                ↑ satır atlama
 ```
 
-EasyOLED parser'ı **üçünü aynı anda** işleyebilir.
+EasyOLED parser'ı **tümünü aynı anda** işleyebilir.
 
 ---
 
@@ -498,17 +631,16 @@ TEXT,2,Emoji 😀,50,150,24,...,5           # font=5
 
 ## 📊 Yöntem Karşılaştırma Tablosu
 
-| Özellik | UTF-8 | Önek | Unicode |
-|---------|:-----:|:----:|:-------:|
-| Türkçe karakterler | ✅ | ✅ | ✅ |
-| Emoji | ⚠️ | ❌ | ✅ |
-| Semboller (°, ±) | ⚠️ | ❌ | ✅ |
-| Arduino IDE 1.6+ | ✅ | ✅ | ✅ |
-| Eski Arduino IDE | ⚠️ | ✅ | ✅ |
-| Seri monitör uyumu | ⚠️ | ✅ | ⚠️ |
-| Okunabilirlik | ✅ | ❌ | ⚠️ |
-| Uzun metin | ✅ | ❌ | ⚠️ |
-| Kısa metin | ✅ | ✅ | ✅ |
+| Özellik | UTF-8 | Önek | Unicode | `\n` |
+|---------|:-----:|:----:|:-------:|:----:|
+| Türkçe karakterler | ✅ | ✅ | ✅ | — (bağımsız) |
+| Emoji | ⚠️ | ❌ | ✅ | — |
+| Semboller (°, ±) | ⚠️ | ❌ | ✅ | — |
+| Çok satırlı metin | ❌ | ❌ | ❌ | ✅ |
+| Arduino IDE 1.6+ | ✅ | ✅ | ✅ | ✅ |
+| Eski Arduino IDE | ⚠️ | ✅ | ✅ | ✅ |
+| Seri monitör uyumu | ⚠️ | ✅ | ⚠️ | ✅ |
+| Okunabilirlik | ✅ | ❌ | ⚠️ | ✅ |
 
 ---
 
@@ -576,7 +708,8 @@ void loop() {
 | UTF-8 çalışmıyor | Arduino IDE'yi güncelle (1.8.13+) |
 | Seri monitör bozuk | Bu ekran değil, PC tarafı sorunu — önemsiz |
 | Mojibake görünüyor | EasyOLED otomatik düzeltir, ama tam değilse kaynak kod encoding'ini kontrol et |
-| `\n` çalışmıyor | Çift backslash (`\\n`) kullan |
+| `\n` çalışmıyor (metin tek satır) | Çift backslash (`\\n`) kullan, tek `\n` C++'ta yer |
+| `\n` yaptım ama kutu taşıyor | v3.6.0'a güncelle (eski sürümde auto-box yok) |
 
 Detaylı sorun giderme → [Troubleshooting](Troubleshooting) · [FAQ](FAQ)
 
@@ -602,4 +735,4 @@ Detaylı sorun giderme → [Troubleshooting](Troubleshooting) · [FAQ](FAQ)
 
 ---
 
-*Son güncelleme: 2026-10-17*
+*Son güncelleme: 2026 — EasyOLED v3.6.0*
