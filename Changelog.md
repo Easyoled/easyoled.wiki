@@ -10,6 +10,275 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır:
 - **PATCH** — Geriye uyumlu hata düzeltmesi
 
 ---
+
+## [v3.6.0] — 2026-11
+
+**Ana odak:** Render kalitesi + yeni nesne ailesi + Bluetooth Gateway + TTS sayı okuma + **kritik timer render hatası düzeltmesi.**
+
+v3.6.0'ın en dikkat çekici değişikliği, v3.5'ten beri rapor edilen **timer'lı nesnelerin ListBox ailesini bozması** hatasının kökünden çözülmesi. Ayrıca **4 yeni nesne** (`LISTBOXR`, `NEEDLE`, `LIQUID`, `MATRIX`), **15 yeni komut** ve TTS sayı okuma iyileştirmeleri geldi.
+
+---
+
+### 🐛 KRİTİK HATA DÜZELTMESİ
+
+#### Timer'lı Nesnelerin ListBox Ailesini Bozması
+
+**Etkilenen sürümler:** 3.5.x ve öncesi
+
+**Belirti:** Bir sayfaya **ScrollText**, **DCLOCK**, **GIF**, **CLOCK** veya **NEEDLE** gibi timer'lı bir nesne eklendiğinde, aynı sayfadaki **LISTBOX** / **LISTBOXR** / **COMBOBOX** metinleri sağdan kırpılıyordu. Örneğin:
+
+- "Ayarlar" → sadece **"rlar"** görünüyordu
+- "Seçenek1" → **"nek1"** görünüyordu
+- Sayfa değişince **bazen** düzeliyordu
+- Yeni nesne eklendiğinde **bazen** düzeliyordu
+- ComboBox açıp kapatınca **geçici** olarak düzeliyordu
+- Ama her timer tick'inden sonra **yeniden bozuluyordu**
+
+**Kök Neden:** Android'in **paylaşılan `Paint` nesnesi** üzerinde `textAlign` özelliği timer'lı nesnelerin `draw()` metodunda `CENTER` olarak değiştiriliyordu. Ancak sonraki nesne (ListBox türevi) çizilirken bu değer **sıfırlanmıyordu**. Sonuç: metin ortalanıyor, sol kısmı clip alanının dışında kalıyordu. Timer 30 ms'de bir tetiklendiği için bu durum sürekli tekrar ediyor, kullanıcı ise yalnızca "bazen" düzelme görüyordu.
+
+**Çözüm (3 Katmanlı):**
+
+1. **ListBox / ListBoxR draw başında** açıkça `paint.textAlign = Paint.Align.LEFT` sabitlemesi
+2. **Her `obj.draw()` sonrasında** defansif `textAlign = LEFT` reset (canvas render loop içinde)
+3. **Canvas `saveCount` sıfırlaması** — `redrawActivePage` ve `redrawRegion` başında bekleyen save/restore leak'i temizleniyor
+
+**Sonuç:** Timer'lı nesneler artık **hiçbir koşulda** ListBox ailesini bozamaz. Karmaşık sahneler (ScrollText + ListBoxR + ComboBox + DCLOCK aynı sayfada) artık **sorunsuz** çalışıyor.
+
+> 💡 Bu hata, sahne karmaşıklığı arttıkça ortaya çıkan "bazen olur bazen olmaz" türünden **en sinsi** hatalardan biriydi. 3.6.0 ile kalıcı olarak çözüldü.
+
+---
+
+### ✨ Yeni Nesneler
+
+#### 📋 LISTBOXR — Zengin Liste
+
+Klasik ListBox'ın çok ötesinde, **ikonlu + alt başlıklı + aksiyonlu** satırlar.
+
+- Her satır: `icon | label | subtitle | action`
+- **Sabit ikon slotu** → tüm satırlar **aynı X'ten** yazı başlatır
+  - Formül: `min(textSize × 2, maxAllowedIcon, width × 0.30)`
+  - Kare olmayan ikonlar slot içinde **ortalanır**
+- Satır aksiyonları komut çalıştırır: `PAGE,3`, `MP_TOGGLE,201` vb.
+- `rowSpacing`, `padding`, `rowBgColor` ile özelleştirilebilir
+
+```csv
+LISTBOXR,18,50,50,800,600,0,#000000,#FFFFFF,#808080,#FF00FF,32,1,12,15,20,#333333,
+  music.png|Radyo|Favoriler|PAGE,3,
+  settings.png|Ayarlar|Sistem|PAGE,5,
+  NULL|Hakkında|v3.6|PAGE,8
+```
+
+#### 🎯 NEEDLE — İbre
+
+Kadran üstünde dönen ibre. IMAGE ile kadran resmi + NEEDLE kombinasyonu **gerçek gauge** deneyimi sunar.
+
+- **`smooth`** + **`smoothSpeed`** — UPDATE değerleri animasyonlu geçiş (ease-out)
+- **`autoRotate`** + **`rotateSpeed`** + **`rotateDirection`** — sürekli dönme
+- **Merkez daire:** dolu/boş, renk, yarıçap
+
+#### 🌊 LIQUID — Sıvı Göstergesi
+
+Dalgalı sıvı seviye animasyonu. **3 farklı şekil:**
+
+- **Rect** (`shape=0`) — dikdörtgen kap (yakıt, su)
+- **Circle** (`shape=1`) — yuvarlak gösterge (yüzde, oran)
+- **Flask** (`shape=2`) — erlenmayer (kimya teması)
+
+`waveAmp` ve `waveSpeed` ile dalga kontrolü. `shape=1` veya `2` olduğunda `x,y` **merkez** kabul edilir.
+
+#### 🔲 MATRIX — LED Panel Ailesi
+
+3 ayrı nesne olarak yeniden düzenlendi:
+
+| Komut | Kullanım |
+|-------|----------|
+| `MATRIX_SETUP` | Ham satır modu (bit maskesi gönderimi) |
+| `MATRIX_TEXT` | Metin modu (`matrix_font.txt` kullanır) |
+| `MATRIX_STRING` | Mevcut matrix metnini güncelle |
+
+Türkçe karakter desteği `[kod]` sözdizimi ile (`[199]=Ç`, `[214]=Ö`, `[350]=Ş`, `[304]=İ`). Satır ortalama `[C]` etiketi ile. `\n` çok satır destekli.
+
+---
+
+### 🆕 Yeni Komutlar
+
+#### 🔐 Parmak İzi (BiometricPrompt)
+
+| Komut | Amaç |
+|-------|------|
+| `FP_VERIFY,id` | Doğrulama başlat |
+| `FP_STATUS` | Sensör kullanılabilirlik |
+| `FP_CANCEL,id` | Aktif isteği iptal |
+
+**Yanıtlar:** `FP_VERIFY_OK:id` / `FP_VERIFY_FAIL:id:reason`
+**Reason değerleri:** `USER_CANCEL`, `LOCKOUT`, `TIMEOUT`, `NO_HARDWARE`, `NO_ENROLLED`, `BUSY`, `FORCE_CANCEL`
+
+#### 📡 Bluetooth Gateway
+
+`bt_devices.txt` dosyası ile birden çok BLE/Classic cihazı yönetir.
+
+| Komut | Amaç |
+|-------|------|
+| `BL_READ_ALL` | Tümünü sırayla oku |
+| `BL_READ,n` | Belirli cihazı oku |
+| `BL_SEND,n,cmd` | Cihaza komut gönder |
+| `BL_TIMER,sec` | Periyodik okuma |
+| `BL_TIMER_STOP` | Timer'ı durdur |
+| `BL_LIST` | Kayıtlı cihazları listele |
+| `BL_RELOAD` | bt_devices.txt yeniden yükle |
+| `BL_STATUS` | Gateway durum raporu |
+
+**`bt_devices.txt` formatı:**
+```
+# type,numara,MAC,isim,read_cmd,timeout_ms,display_id
+classic,12,AA:BB:CC:DD:EE:01,SalonSicaklik,READ,1000,103
+```
+
+#### ⏰ Sistem Bilgisi
+
+- **`GET_TIME`** → `TIME:yyyy-MM-dd HH:mm:ss`
+- **`BT_STATUS`** → `BT_STATUS:ON|OFF`
+- **`BT_SEND,mac,msg`** → MAC adresine tek seferlik gönderim
+
+#### 🌤 Weather Kontrol
+
+- **`WEATHER_STOP`** → Çalışan hava durumu timer'ını durdurur
+
+#### 🎚 VU Hassasiyet
+
+- **`VU_GAIN,0.35`** → VU metre hassasiyeti (0.05–2.0)
+
+---
+
+### 🔧 Nesne İyileştirmeleri
+
+- **LINE** — `pivotRatio` (0.0-1.0) + `autoRotate` + `rotateSpeed` + `rotateDirection`
+  - `pivotRatio=0` hızlı yol (eski davranış), `>0` pivot korumalı döndürme
+- **IMAGE** — `autoRotate` desteği (IMAGE + `rotateSpeed` + `rotateDirection`)
+- **RULER** — `useGradient` + `warningVal` + `warningColor` + 3 gradyan rengi
+- **PROGRESS / GAUGE** — `criticalVal` + `criticalColor` + `useGradient` + 3 gradyan rengi
+  - GAUGE'de otomatik "nice number" tick algoritması
+- **SWITCH** — `imgOn` / `imgOff` görselli mod (renkli pill yerine resim)
+- **ENCODER** — `borderColor`, `tickColor`, `centerDotColor` ayrı ayrı kontrol (TRANSPARENT=skip)
+- **LISTBOX** — `rowSpacing`, `showBorder`, `cornerRadius`
+- **TEXT** — **Multi-line box auto-size** (`\n` destekli)
+  - Kutu gerçek metin yüksekliğine göre büyür
+  - Formül: `(satır_sayısı − 1) × lineHeight + tek_satır + 2×padding`
+
+---
+
+### 🎨 Render Düzeltmeleri
+
+#### ⏰ DCLOCK — Font-Farkında Dirty Rect
+
+DCLOCK'un `draw()` metodu yazıyı merkezliyor, ancak kutu 200×60 iken yazı 500-600 px genişliğe taşabiliyordu. Bu durumda **sadece orta 200 px** her saniye tazeleniyor → dakika ve saat alanları **donuk** kalıyordu.
+
+**Çözüm:** `computeDigitalClockDirtyRect()` — en kötü senaryo (`"88:88:88 88/88/8888"`) + %15 emniyet payı → her saniye tüm metin alanı tazelenir.
+
+#### 🌡 THERM — Bulb Render Artıkları
+
+Bulb, borudan **%80 daha geniş** (`bulbRadius = width × 0.9f`). Eski dirty rect hesapları `width/2` kullanıyordu → bulb'un yan kanatları ıskalanıyordu.
+
+**Çözüm:** `computeThermometerDirtyRect()` — 5 yerde (objectIntersectsRect, UPDATE `$`, UPDATE non-`$`, FastUpdate, markGatewayDisplayDirty) tek helper. Stroke + anti-alias + 5 px güvenlik payı dahil.
+
+#### 📋 LISTBOXR — Sabit İkon Slotu
+
+Kare olmayan ikonlar (ör. dikey şerit) çizimde `iconSlot` kadar değil, **gerçek genişlikleri** kadar yer kaplıyordu → yazı sola kayıyordu.
+
+**Çözüm:** Sabit ikon slotu `min(textSize × 2, maxAllowedIcon, width × 0.30)`. İkon bu slot içinde **ortalanır** — kare, dar veya geniş olsun fark etmez. Tüm satırlar **aynı X'ten** başlar.
+
+#### 🎞 ScrollText — Stale Render Engellendi
+
+ScrollText timer'ı 30 ms'de bir `onRedraw` post ediyor. Sayfa değiştirilince `pageIndex` güncellenmiyor → timer hâlâ **eski sayfaya** render deniyordu.
+
+**Çözüm:**
+- `markDirtyForObject` içinde **identity kontrolü** (`===`) — stale referansları eler
+- Timer durduğunda `onRedraw = null`
+- Clone işleminde stale capture yok
+
+#### 🖼 Canvas — Defansif Reset
+
+`redrawActivePage` ve `redrawRegion` başında `canvas.saveCount` baseline'a (1) çekiliyor. Herhangi bir `save()` leak'i olsa bile bir sonraki render temiz başlıyor.
+
+---
+
+### 🌐 TTS — Sayı Okuma + Dil Desteği
+
+#### Sayı → Türkçe / İngilizce Yazı
+
+TTS motorları rakamları bazen **basamak basamak** okuyor:
+
+| Öncesi (hatalı) | Sonrası (doğru) |
+|-----------------|-----------------|
+| "bir dokuz iki" | **"yüz doksan iki"** |
+| "on beş bir yedi" (saat 15:17) | **"on beş on yedi"** |
+| "kırk iki elli yedi" | **"kırk iki virgül elli yedi"** |
+
+#### Dil-Farkında Şablonlar
+
+Menüden **TR / EN** dil değişimine otomatik uyum:
+
+| Olay | TR | EN |
+|------|----|----|
+| Buton tıklama | "Gönder basıldı" | "Gönder pressed" |
+| Yeni değer | "Yeni değer 52.17" | "New value 52.17" |
+| Saat | "Saat 15 17" | "Time 15 17" |
+
+Sayı okuma, ondalık ayırıcı ("virgül" / "point") ve şablon metni hepsi **dil parametresine** göre otomatik seçilir.
+
+#### `ensureTtsLanguage()`
+
+Dil değiştiğinde lazy olarak TTS dilini eşitler. `LANG_AVAILABLE` kontrolü ile Türkçe dil paketi yoksa logcat uyarı verir.
+
+---
+
+### 📚 Dokümantasyon
+
+- **`COMMANDS.md`** — Tam komut referansı
+  - 7 bölüm, 40+ nesne, 60+ komut
+  - Her nesne için parametre tablosu, örnek, UPDATE/SETSTATE ayrımı
+  - Simülatör kurulum rehberi
+- **`commands.json`** — Design programı için güncellendi
+  - MATRIX 3 ayrı nesne (`MATRIX_SETUP` / `MATRIX_TEXT` / `MATRIX_STRING`)
+  - `U` komutu açıklaması (Liquid çıkarıldı, Text eklendi)
+  - Throttle `300ms → 500ms` (kodla uyumlu)
+  - `CLEAR_DEL_UNDO` birleşik entry kaldırıldı
+- **`komut_anlat111.csv`** — Simülatör demo verisi (54 adım, 5 döngü)
+- **`easyoled_python_show.py`** — Seri monitör 30 satıra kadar geçmiş
+
+---
+
+### 🔧 Düzeltmeler
+
+- **TEXT multi-line** — `\n` ile çok satırlı metin auto-box doğru hesaplanıyor
+- **`markTextDirty`** — Multi-line aware (max satır sayısına göre yükseklik)
+- **`matrix_font.txt`** — LED Matrix için özel font haritası (`fonts/` klasörü)
+- **Bluetooth Gateway** — `bt_devices.txt` okuma + cache + reload desteği
+- **`markDirtyForObject`** — Identity kontrolü (`===`) ile stale referansları eler
+- **Launcher adı** — `strings.xml` güncellendi → "EasyOLED 3.6.0"
+- **TTS dil setLanguage** — `LANG_AVAILABLE` kontrolü + logcat diagnostic
+
+---
+
+### ⚠️ Davranış Değişiklikleri
+
+- **`THROTTLE_MS`** — `300ms → 500ms` (SLIDER, POT, RGBPICKER)
+- **MATRIX komutu** — `MATRIX` yerine 3 ayrı komut (`MATRIX_SETUP`, `MATRIX_TEXT`, `MATRIX_STRING`)
+- **`U` komutu** — Liquid desteği kaldırıldı (Text desteği gerçekten var)
+- **`SETSTATE`** — `val` parametreler uyarısı (`IMAGE.shape`, `GIF.speed` değiştirilemez)
+
+---
+
+### 📝 Bilinen Sınırlamalar
+
+- **MP_MUTE** — v3.6'da hâlâ sadece radyo sesini toggle eder. MP3 modunda etkisiz. (v3.7'ye ertelendi)
+- **`IMAGE.shape`** — SETSTATE ile değiştirilemez (`val`, CREATE'de belirlenir)
+- **`GIF_LOAD.speed`** — SETSTATE ile değiştirilemez (`val`, CREATE'de belirlenir)
+- **`TEXT` fixed box** — `width>0` veya `height>0` verilirse metin taşarsa kullanıcı sorumludur (`\n` ekleyin veya `textSize` küçültün)
+- **`LISTBOXR`** — Sabit ikon slotu `width × 0.30` ile sınırlı, çok dar alanlarda ikon küçülebilir
+
+---
+
 ## [v3.5.1] — 2026-10-24
 
 **Ana odak:** Performans optimizasyonları, LINK rendering fix, USB chunk buffering.
@@ -29,8 +298,6 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır:
 - UNO SoftwareSerial 115200 (v3.6'da USB Baud Rate seçimi eklenecek).
 
 ---
-
-
 
 ## [v3.5.0] — 2026
 
@@ -115,7 +382,7 @@ medya kontrolü eklendi.
   - `MP_TOGGLE,<id>` — Çal/duraklat geçişi
   - `MP_NEXT,<id>` / `MP_PREV,<id>` — Şarkı geçişi
   - `MP_VOL_UP,<id>` / `MP_VOL_DOWN,<id>` — Sistem ses seviyesi (STREAM_MUSIC)
-  - `MP_MUTE,<id>` — Sessize al/aç (⚠️ v3.5'te sadece radyo — v3.6'da MP3 düzeltmesi)
+  - `MP_MUTE,<id>` — Sessize al/aç (⚠️ v3.5'te sadece radyo — v3.6'da da aynı)
   - `MP_STATUS,<id>` — Anlık durum bilgisi
 - **`MP_STATUS:<id>:<mode>:<state>:<title>:<elapsed>:<duration>:<remaining>:<storage>`**
   - 8 alanlı format; storage = INTERNAL / SD / NETWORK / NONE
@@ -202,9 +469,8 @@ medya kontrolü eklendi.
 - **MP_* komutları için çift ACK kaldırıldı** (v3.5.1)
   - Önce: `ACK_OK:MP_PLAY:201` + `ACK_OK` (2 yanıt)
   - Sonra: sadece `ACK_OK:MP_PLAY:201` (1 yanıt)
-  - UI kaynaklı tetiklemeler nasılsa ACK göndermiyordu (dokunulmadı)
 - **`MP_MUTE`** v3.5'te sadece **radyo sesini** toggle eder
-  - MP3 modunda etkisiz (v3.6'da düzeltilecek)
+  - MP3 modunda etkisiz (v3.7'ye ertelendi)
 - **Müzik çalma davranışı** MediaStore'a göre
   - Önceki sürümler: Music/ klasörü zorunlu
   - v3.5: herhangi bir klasör, MediaStore otomatik indeksler
@@ -217,7 +483,7 @@ medya kontrolü eklendi.
 
 ### 📝 Bilinen Sınırlamalar
 
-- **MP_MUTE** — MP3 modunda etkisiz (v3.6)
+- **MP_MUTE** — MP3 modunda etkisiz (v3.7)
 - **Huawei invalid volume source uyarısı** — sistem bug'ı, işlevselliği etkilemez
 - **İki telefon arası `scene_x.json` kopyalama** — SAF/sharedprefs URI uyumsuzluğu nedeniyle çalışmaz; sahneler yeni telefonda tekrar `SAVE_SCENE` ile kaydedilmeli
 
@@ -476,51 +742,80 @@ EasyOLED'in ilk sürümü. Basit ama çalışır bir çizim programı.
 
 ## Sürüm Karşılaştırma Tablosu
 
-| Özellik | v1 | v2 | v3.0 | v3.5 |
-|---|:---:|:---:|:---:|:---:|
-| 10 sayfalık yapı | ✅ | ✅ | ✅ | ✅ |
-| Menü sistemi | ✅ | ✅ | ✅ | ✅ |
-| Temel nesneler (TEXT, RECT...) | ✅ | ✅ | ✅ | ✅ |
-| Slider, POT, Switch | ✅ | ✅ | ✅ | ✅ |
-| Progress, Gauge, Thermometer | — | ✅ | ✅ | ✅ |
-| Image, GIF, Icon | — | ✅ | ✅ | ✅ |
-| Sahne kayıt (SAVE_SCENE) | — | ✅ | ✅ | ✅ |
-| Mark dirty render | — | — | ✅ | ✅ |
-| QR kod okuma | — | — | ✅ | ✅ |
-| Weather (hava durumu) | — | — | ✅ | ✅ |
-| LINKS (HTTP proxy) | — | — | ✅ | ✅ |
-| FM Radyo (radio.txt) | — | — | ✅ | ✅ |
-| Font.txt | — | — | ✅ | ✅ |
-| GROUP, IMAGEMAP | — | — | ✅ | ✅ |
-| NEEDLE, SEGMENTBAR, RGBPICKER | — | — | ✅ | ✅ |
-| VU metre (Visualizer) | — | — | ✅ | ✅ |
-| SAF depolama (Android 10+) | — | — | ✅ | ✅ |
-| Timer sistemi | — | ✅ | ✅ | ✅ |
-| Türkçe önek sistemi | — | ✅ | ✅ | ✅ |
-| Unicode escape (emoji) | — | — | ✅ | ✅ |
-| HIDE_MENU + 2 parmak jest | — | — | ✅ | ✅ |
-| U (fast-update) | — | — | ✅ | ✅ |
-| Encoder tık sesi | — | — | ✅ | ✅ |
-| Aliases | — | — | ✅ | ✅ |
-| **USB-OTG desteği** | — | — | — | ✅ |
-| **Telefon sensörleri (9 tür)** | — | — | — | ✅ |
-| **GPS desteği** | — | — | — | ✅ |
-| **MP_* modüler medya kontrolü** | — | — | — | ✅ |
-| **MP_STATUS (8 alanlı durum)** | — | — | — | ✅ |
-| **MediaStore müzik listesi** | — | — | — | ✅ |
-| **IMAGE dairesel mod (shape)** | — | — | — | ✅ |
-| **GIF hız kontrolü (speed)** | — | — | — | ✅ |
-| **Sayfa bazlı render optimizasyonu** | — | — | — | ✅ |
-| **Menüden sahne restore** | — | — | — | ✅ |
-| **SAF-aware SAVE_SCENE** | — | — | — | ✅ |
-| **WiFi kontrolü (LINKS/WEATHER)** | — | — | — | ✅ |
-| **ACK desteği (kritik komutlar)** | — | — | — | ✅ |
+| Özellik | v1 | v2 | v3.0 | v3.5 | v3.6 |
+|---|:---:|:---:|:---:|:---:|:---:|
+| 10 sayfalık yapı | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Menü sistemi | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Temel nesneler (TEXT, RECT...) | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Slider, POT, Switch | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Progress, Gauge, Thermometer | — | ✅ | ✅ | ✅ | ✅ |
+| Image, GIF, Icon | — | ✅ | ✅ | ✅ | ✅ |
+| Sahne kayıt (SAVE_SCENE) | — | ✅ | ✅ | ✅ | ✅ |
+| Mark dirty render | — | — | ✅ | ✅ | ✅ |
+| QR kod okuma | — | — | ✅ | ✅ | ✅ |
+| Weather (hava durumu) | — | — | ✅ | ✅ | ✅ |
+| LINKS (HTTP proxy) | — | — | ✅ | ✅ | ✅ |
+| FM Radyo (radio.txt) | — | — | ✅ | ✅ | ✅ |
+| Font.txt | — | — | ✅ | ✅ | ✅ |
+| GROUP, IMAGEMAP | — | — | ✅ | ✅ | ✅ |
+| NEEDLE, SEGMENTBAR, RGBPICKER | — | — | ✅ | ✅ | ✅ |
+| VU metre (Visualizer) | — | — | ✅ | ✅ | ✅ |
+| SAF depolama (Android 10+) | — | — | ✅ | ✅ | ✅ |
+| Timer sistemi | — | ✅ | ✅ | ✅ | ✅ |
+| Türkçe önek sistemi | — | ✅ | ✅ | ✅ | ✅ |
+| Unicode escape (emoji) | — | — | ✅ | ✅ | ✅ |
+| HIDE_MENU + 2 parmak jest | — | — | ✅ | ✅ | ✅ |
+| U (fast-update) | — | — | ✅ | ✅ | ✅ |
+| Encoder tık sesi | — | — | ✅ | ✅ | ✅ |
+| Aliases | — | — | ✅ | ✅ | ✅ |
+| USB-OTG desteği | — | — | — | ✅ | ✅ |
+| Telefon sensörleri (9 tür) | — | — | — | ✅ | ✅ |
+| GPS desteği | — | — | — | ✅ | ✅ |
+| MP_* modüler medya kontrolü | — | — | — | ✅ | ✅ |
+| MP_STATUS (8 alanlı durum) | — | — | — | ✅ | ✅ |
+| MediaStore müzik listesi | — | — | — | ✅ | ✅ |
+| IMAGE dairesel mod (shape) | — | — | — | ✅ | ✅ |
+| GIF hız kontrolü (speed) | — | — | — | ✅ | ✅ |
+| Sayfa bazlı render optimizasyonu | — | — | — | ✅ | ✅ |
+| Menüden sahne restore | — | — | — | ✅ | ✅ |
+| SAF-aware SAVE_SCENE | — | — | — | ✅ | ✅ |
+| WiFi kontrolü (LINKS/WEATHER) | — | — | — | ✅ | ✅ |
+| ACK desteği (kritik komutlar) | — | — | — | ✅ | ✅ |
+| **LISTBOXR (zengin liste)** | — | — | — | — | ✅ |
+| **NEEDLE (ibre)** | — | — | ✅ | ✅ | ✅ |
+| **LIQUID (sıvı)** | — | — | — | — | ✅ |
+| **MATRIX (LED panel)** | — | — | — | — | ✅ |
+| **Parmak izi (FP_*)** | — | — | — | — | ✅ |
+| **Bluetooth Gateway (BL_*)** | — | — | — | — | ✅ |
+| **GET_TIME / BT_STATUS / BT_SEND** | — | — | — | — | ✅ |
+| **WEATHER_STOP** | — | — | ✅ | ✅ | ✅ |
+| **VU_GAIN** | — | — | ✅ | ✅ | ✅ |
+| **LINE pivot + autoRotate** | — | — | — | — | ✅ |
+| **IMAGE autoRotate** | — | — | — | — | ✅ |
+| **RULER / GAUGE / PROGRESS gradient** | — | — | — | — | ✅ |
+| **SWITCH imgOn / imgOff** | — | — | — | — | ✅ |
+| **LISTBOX rowSpacing / showBorder / cornerRadius** | — | — | — | — | ✅ |
+| **TEXT multi-line auto-box** | — | — | — | — | ✅ |
+| **TTS sayı okuma (TR/EN)** | — | — | — | — | ✅ |
+| **Timer render pollution fix** | — | — | — | — | ✅ |
+| **DCLOCK font-aware dirty rect** | — | — | — | — | ✅ |
+| **THERM bulb render fix** | — | — | — | — | ✅ |
+| **LISTBOXR icon slot fix** | — | — | — | — | ✅ |
 
 ---
 
-## Yol Haritası (v4+)
+## Yol Haritası (v3.7+)
 
 Planlanan özellikler:
+
+### v3.7 Hedefleri
+
+- 🔧 **MP_MUTE MP3 düzeltmesi** — v3.5'ten devreden sınırlama (şu an sadece radyo)
+- 📡 **BLE Gateway transport** — `BleGatewayTransport` sınıfı, BLE cihazları için tam destek (v3.6'da `bt_devices.txt` hazır ama sadece `classic` aktif)
+- 🎨 **`SETSTATE` val parametreleri** — `IMAGE.shape`, `GIF.speed` runtime değişebilir olsun
+- 📊 **U komutu genişletmesi** — Liquid, Needle için de destek
+
+### Uzun Vadeli
 
 - 🎬 **Arduino Kütüphanesi** — `EasyOLED.h` C++ wrapper
 - 🌍 **İngilizce wiki** — tam çeviri
@@ -532,7 +827,6 @@ Planlanan özellikler:
 - 🌡️ **Multi-sensör dashboard** — birden fazla sensör tek ekranda
 - 📡 **ESP32 WiFi doğrudan bağlantı** — HC-05 gerekmez
 - 🖼️ **SVG desteği** — vektörel görseller
-- 🎵 **MP_MUTE MP3 düzeltmesi** — v3.5'ten devreden (v3.6'da)
 - 🔧 **Refactor** — Medya kontrolü birleştirme (Approach A → tek yol)
 
 > 💡 **Özellik isteği** için [GitHub Issues](https://github.com/Easyoled/easyoled/issues) açabilirsin.
@@ -557,4 +851,4 @@ Tüm sürümler **CC BY-NC 4.0** altındadır. Detaylar → [License](License)
 
 ---
 
-*Son güncelleme: 2026-10-17*
+*Son güncelleme: 2026 — EasyOLED v3.6.0*
