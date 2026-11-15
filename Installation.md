@@ -4,6 +4,8 @@ EasyOLED, Android 6.0 (API 23) ve üzeri tüm cihazlarda çalışır. Bu sayfa
 kurulumun her adımını, izin açıklamalarını ve ilk çalıştırma akışını
 kapsar.
 
+**Mevcut sürüm:** **v3.6.0**
+
 ---
 
 ## 📋 Sistem Gereksinimleri
@@ -33,8 +35,13 @@ kapsar.
 En son sürümü [GitHub Releases](https://github.com/Easyoled/easyoled/releases)
 sayfasından indir. Sayfada en üstte yer alan sürüm her zaman günceldir.
 
-- **`EasyOLED-v3.5.0.apk`** → telefona doğrudan kurulur
-- Dosya boyutu: ~19 MB
+- **`EASYOLED_3_6_0.apk`** → telefona doğrudan kurulur
+- Dosya boyutu: ~22 MB
+- **Uygulama adı (launcher'da):** **EasyOLED 3.6.0**
+
+> 💡 **Yükseltme:** v3.5.x kuruluysa **doğrudan üzerine yükle**. Android
+> "Güncelle" der. Kaydedilmiş sahneler, tercihler, radyo/müzik ayarları
+> korunur.
 
 ### 2. Bilinmeyen kaynak iznini aç
 
@@ -68,6 +75,10 @@ sayfasından indir. Sayfada en üstte yer alan sürüm her zaman günceldir.
 EasyOLED ilk açılışta çeşitli izinler ister. Her bir iznin **ne için**
 kullanıldığı aşağıda açıklanmıştır.
 
+> ✅ **v3.6.0'da yeni runtime izin eklenmedi.** v3.5'teki tüm izinler
+> aynen geçerli. `LISTBOXR`, `NEEDLE`, `LIQUID`, `MATRIX`, `FP_VERIFY`,
+> `BL_*` gibi yeni özellikler **mevcut izinleri** kullanır.
+
 ### 📁 Depolama Erişimi
 
 | Android | İzin | Ne için |
@@ -81,10 +92,10 @@ erişemez. EasyOLED ilk açılışta senden bir **klasör seçmeni** ister.
 Bu klasör uygulamanın tüm dosyalarını (resim, font, sahne) tutacağı yerdir.
 
 > 💡 **MediaStore Nedir?** Android, cihazdaki tüm medya dosyalarını (müzik,
-> video, resim) otomatik olarak indeksler. EasyOLED v3.5 itibarıyla müzik
-> listesi için **klasör taraması yapmaz**; MediaStore API'sini kullanır.
-> Bu sayede müzikler hangi klasörde olursa olsun (SD kart, dahili hafıza,
-> Downloads, Music) otomatik listelenir.
+> video, resim) otomatik olarak indeksler. EasyOLED v3.5+ müzik listesi
+> için **klasör taraması yapmaz**; MediaStore API'sini kullanır. Bu sayede
+> müzikler hangi klasörde olursa olsun (SD kart, dahili hafıza, Downloads,
+> Music) otomatik listelenir.
 
 ### 📶 Bluetooth
 
@@ -95,6 +106,9 @@ Bu klasör uygulamanın tüm dosyalarını (resim, font, sahne) tutacağı yerdi
 
 Bluetooth izni Arduino ile HC-05 / HC-06 üzerinden veri alışverişi için
 zorunludur. **Konum izni istemez** (Android 12+).
+
+> 💡 **v3.6 — Bluetooth Gateway:** `BL_READ_ALL`, `BL_SEND`, `BL_TIMER` gibi
+> yeni Gateway komutları da aynı Bluetooth iznini kullanır. Ek izin yok.
 
 ### 🔌 USB-OTG
 
@@ -123,9 +137,10 @@ için gerekir. Android güvenlik kuralı gereği ses çıkışını yakalamak i�
 `MODIFY_AUDIO_SETTINGS` izni, **donanım ses tuşlarının** (yan tuşlar)
 uygulama içinde müzik ses seviyesini kontrol edebilmesi için verilir.
 Özellikle **Huawei / Honor** cihazlarda ses seviyesi kontrolü için
-gereklidir.
+gereklidir. **Runtime izin gerektirmez** — Manifest'te tanımlıdır,
+sistem otomatik verir.
 
-### 📍 Konum Servisi (opsiyonel, v3.5 yeni)
+### 📍 Konum Servisi (opsiyonel)
 
 Telefon sensörleri arasında **GPS** kullanacaksan gerekir. İzinler:
 
@@ -138,12 +153,64 @@ Telefon sensörleri arasında **GPS** kullanacaksan gerekir. İzinler:
 > hatası verir. Menüden **Ayarlar → Konum** açabilir veya `GPS_ENABLE`
 > komutu ile sistem ayarlarına yönlendirilebilirsin.
 
-### 🏃 Fiziksel Aktivite (opsiyonel, v3.5 yeni, Android 10+)
+### 🏃 Fiziksel Aktivite (opsiyonel, Android 10+)
 
 Telefon sensörleri arasında **adım sayacı** kullanacaksan gerekir.
 `ACTIVITY_RECOGNITION` izni olmadan adım verisi alınamaz.
 
 **Kullanım:** `SENSOR_START,step,1000` komutuyla adım verisi okunur.
+
+### 🔐 Biyometrik (v3.6, otomatik)
+
+`USE_BIOMETRIC` izni **runtime izin penceresinde çıkmaz** — Manifest'te
+`normal` seviyede tanımlıdır, sistem otomatik verir. `FP_VERIFY` komutu
+kullanıldığında aktif olur. Kullanmazsan hiçbir etkisi yoktur.
+
+---
+
+## 📱 İzin Akışı — İlk Açılışta Ne Göreceksin?
+
+Uygulama ilk açıldığında **6 izin penceresi** art arda çıkar. Ardından
+**1 klasör seçici** açılır. Toplam 7 adım.
+
+> 💡 **Not:** İzin **sırası** Android sürümüne ve üreticiye göre
+> değişebilir. Aşağıdaki sıra tipik Android 10-13 (Huawei / Samsung /
+> Pixel) davranışıdır.
+
+### Adım 1 — Depolama / Dosyalar
+> "EasyOLED cihazınızdaki fotoğraf, medya ve dosyalara erişmesine izin verilsin mi?"
+
+**İzin Ver** → devam.
+
+### Adım 2 — Yakındaki Cihazlar (Bluetooth)
+> "EasyOLED yakındaki cihazları bulup bağlanmasına izin verilsin mi?"
+
+**İzin Ver** → devam. *(Android 12+; Android 6-11'de bu pencere çıkmaz.)*
+
+### Adım 3 — Kamera
+> "EasyOLED fotoğraf çekmesine ve video kaydetmesine izin verilsin mi?"
+
+**İzin Ver** (QR kullanacaksan) veya **Reddet** (kullanmayacaksan).
+
+### Adım 4 — Mikrofon
+> "EasyOLED ses kaydetmesine izin verilsin mi?"
+
+**İzin Ver** (VU metre kullanacaksan) veya **Reddet**.
+
+> 💡 Kayıt yapılmaz — sadece VU barlar için dalga formu okunur.
+
+### Adım 5 — Konum
+> "EasyOLED bu cihazın konumuna erişmesine izin verilsin mi?"
+
+**İzin Ver** (GPS kullanacaksan) veya **Reddet**.
+
+### Adım 6 — Fiziksel Aktivite (Android 10+)
+> "EasyOLED fiziksel aktivitenize erişmesine izin verilsin mi?"
+
+**İzin Ver** (adım sayacı kullanacaksan) veya **Reddet**.
+
+### Adım 7 — Klasör Seçici (SAF)
+> *(Android'in dosya seçici ekranı açılır — aşağıda detaylı)*
 
 ---
 
@@ -169,19 +236,13 @@ oluştur:
 
 ### Adım Adım Klasör Seçimi
 
-**Adım 1 — Programı aç**
+**Adım 1 — 6 izin penceresini onayla**
 
-Uygulama ilk açılışta **birden fazla izin** ister (bildirim şeklinde sırayla çıkar):
-
-1. **Depolama / Dosyalar** → **İzin Ver**
-2. **Bluetooth** → **İzin Ver**
-3. **Kamera** (opsiyonel) → **İzin Ver** veya **Reddet**
-4. **Mikrofon** (opsiyonel, VU metre) → **İzin Ver** veya **Reddet**
-5. **Konum** (opsiyonel, GPS) → **İzin Ver** veya **Reddet**
-6. **Fiziksel Aktivite** (opsiyonel, adım sayar) → **İzin Ver** veya **Reddet**
+Yukarıdaki izin akışını tamamla (Adım 1-6).
 
 > ⚠️ **Reddetme!** İlk iki izni (Depolama + Bluetooth) reddedersen klasör
-> seçici açılmaz veya bağlantı kurulamaz. Diğerleri opsiyoneldir.
+> seçici açılmaz veya bağlantı kurulamaz. Diğerleri (Kamera, Mikrofon,
+> Konum, Fiziksel Aktivite) opsiyoneldir.
 
 **Adım 2 — Klasör seçici açılır**
 
@@ -246,12 +307,13 @@ oluşturur:
 
 ```
 oledresim/
-├── images/         → Resimler, GIF'ler, arka plan resimleri
-├── icons/          → Çok durumlu ikonlar (ICON nesnesi)
-├── fonts/          → TTF/OTF fontlar + font.txt
-├── radio.txt       → FM radyo uygulaması yapılandırması
-├── radyo.m3u       → İnternet radyosu istasyon listesi
-└── scene_N.json    → SAVE_SCENE ile kaydedilen sahneler (N = 0..9)
+├── images/                → Resimler, GIF'ler, arka plan resimleri
+├── icons/                 → Çok durumlu ikonlar (ICON nesnesi)
+├── fonts/                 → TTF/OTF fontlar + font.txt + matrix_font.txt
+├── radio.txt              → FM radyo uygulaması yapılandırması
+├── radyo.m3u              → İnternet radyosu istasyon listesi
+├── bt_devices.txt         → Bluetooth Gateway cihaz listesi (v3.6 YENİ)
+└── scene_N.json           → SAVE_SCENE ile kaydedilen sahneler (N = 0..9)
 ```
 
 > 💡 **v3.5 — Müzik klasörü zorunlu değil!** Önceki sürümlerde müzikler
@@ -266,9 +328,10 @@ oledresim/
 |---|---|---|
 | **`images/`** | Alt klasör | Tüm görsel nesneler buradan okur. Tek yerde toplu olması yedekleme ve temizliği kolaylaştırır. |
 | **`icons/`** | Alt klasör | Sadece ICON nesnesi için. ICON birden fazla resim tutar — karışıklık olmasın diye ayrı klasör. |
-| **`fonts/`** | Alt klasör | Font dosyaları büyük olur. `font.txt` haritası da burayla birlikte tutulur. |
+| **`fonts/`** | Alt klasör | Font dosyaları büyük olur. `font.txt` haritası + `matrix_font.txt` (v3.6) burada. |
 | **`radio.txt`** | **Kök** | Tek bir uygulama tanımı tutar. Alt klasör gereksiz. |
 | **`radyo.m3u`** | **Kök** | `RADIO_LOAD` komutu sadece dosya adını alır (alt klasör yolu verilmez). |
+| **`bt_devices.txt`** | **Kök** | `BL_*` komutları dosya adını vermeden okur. Sabit konum: kök. |
 | **`scene_N.json`** | **Kök** | `SAVE_SCENE,N` komutu sadece numara alır. Dosya adı otomatik üretilir. |
 
 ---
@@ -279,7 +342,7 @@ EasyOLED'de görsel kullanan **tüm nesneler** bu klasörden okur. Desteklenen f
 
 | Uzantı | Kullanan Nesneler |
 |---|---|
-| `.png`, `.jpg`, `.jpeg`, `.webp` | IMAGE, IMAGEMAP, BG_IMAGE, TEXT (bgImageFile), CLOCK (bgImageFile), BTN (imageFile), ACTION_BTN (imageFile) |
+| `.png`, `.jpg`, `.jpeg`, `.webp` | IMAGE, IMAGEMAP, BG_IMAGE, TEXT (bgImageFile), CLOCK (bgImageFile), BTN (imageFile), ACTION_BTN (imageFile), SWITCH (imgOn / imgOff — v3.6) |
 | `.gif` | GIF_LOAD (animasyonlu) |
 
 **Örnek dosya adları:**
@@ -289,6 +352,8 @@ images/
 ├── kadran.png        → IMAGE (NEEDLE ile birlikte gauge)
 ├── arka_plan.jpg     → BG_IMAGE
 ├── logo.png          → BTN resmi
+├── switch_on.png     → SWITCH imgOn (v3.6)
+├── switch_off.png    → SWITCH imgOff (v3.6)
 └── animasyon.gif     → GIF_LOAD
 ```
 
@@ -319,12 +384,13 @@ icons/
 
 ---
 
-### 📁 fonts/ — Font Dosyaları ve font.txt
+### 📁 fonts/ — Font Dosyaları, font.txt ve matrix_font.txt
 
-Bu klasörde **iki tür dosya** bulunur:
+Bu klasörde **üç tür dosya** bulunur:
 
-1. **`font.txt`** — Font haritası
+1. **`font.txt`** — Font haritası (TEXT, BTN, GAUGE, RULER, DCLOCK için)
 2. **`.ttf` / `.otf`** — Gerçek font dosyaları
+3. **`matrix_font.txt`** — MATRIX_TEXT için özel font haritası **(v3.6 YENİ)**
 
 **`font.txt` içeriği:**
 ```
@@ -344,7 +410,21 @@ Bu klasörde **iki tür dosya** bulunur:
 | 4 – 255 | Senin yüklediğin özel fontlar |
 | 7 | Default (bazı nesnelerin varsayılanı) |
 
-**Neden fonts/ altında?** Font dosyaları 100 KB – 2 MB arası olabilir. `images/` ile karıştırılırsa yedeklemesi ve taşıması zorlaşır.
+**`matrix_font.txt` (v3.6):** LED Dot-Matrix (MATRIX_TEXT) için bitmap
+font. Format:
+```
+.CHAR 65
+.WIDTH 5
+.***.
+.*..*
+.***.
+.*..*
+.*..*
+```
+
+Detaylı syntax için → [Objects → MATRIX_TEXT](Objects#matrix_text)
+
+**Neden fonts/ altında?** Font dosyaları 100 KB – 2 MB arası olabilir. `images/` ile karıştırılırsa yedeklemesi ve taşıması zorlaşır. `matrix_font.txt` de aynı mantıkla burada.
 
 > 💡 **Font numarasını nasıl kullanırım?** Komutlarda `fontType` parametresine bu numarayı yaz: `TEXT,1,Merhaba,50,100,32,#FFFFFF,LEFT,4` → 4 numaralı font kullanılır.
 
@@ -369,6 +449,8 @@ com.asus.fmradio.FMRadioUIv3
 **Neden kökte?** Tek bir config dosyası — alt klasör açmak gereksiz. `RADIO_OPEN` komutu **otomatik olarak** kökten okur.
 
 > ❌ **Dosya yoksa:** `RADIO_OPEN` komutu `ERR:NO_RADIO_APP` döner ve Toast mesajı gösterir.
+
+> 💡 **Huawei notu:** Bazı Huawei modellerinde FM radyo **sistem uygulamasıdır**, doğrudan paket adı alınmayabilir. `RADIO_OPEN` komutu (paket, activity) parametreleriyle elle de çalıştırılabilir: `RADIO_OPEN,com.huawei.android.FMRadio,com.huawei.android.FMRadio.FMRadioActivity`
 
 ---
 
@@ -395,6 +477,38 @@ RADIO_LOAD,1,50,50,200,200,radyo.m3u,-1,0
 **Neden kökte?** `RADIO_LOAD` komutu sadece **dosya adını** alır — `RADIO_LOAD,1,...,radyo.m3u,...`. Alt klasör yolu vermez. Bu yüzden dosya kökte olmalıdır.
 
 > 💡 Dosya **UTF-8** kodlamada olmalıdır (Türkçe karakterler için).
+
+---
+
+### 📡 bt_devices.txt — Bluetooth Gateway (Kök, v3.6 YENİ)
+
+`BL_*` komutları (Bluetooth Gateway) ile birden çok BLE/Classic cihazı
+yönetmek için kullanılır. **v3.6 ile yeni gelmiştir.**
+
+**Format:**
+```
+# type,numara,MAC,isim,read_cmd,timeout_ms,display_id
+classic,12,AA:BB:CC:DD:EE:01,SalonSicaklik,READ,1000,103
+classic,14,AA:BB:CC:DD:EE:03,Lamba,STATUS,500,0
+```
+
+**Alanlar:**
+
+| # | Alan | Örnek | Açıklama |
+|---|------|-------|----------|
+| 1 | `type` | `classic` / `ble` | v3.6'da sadece `classic` aktif |
+| 2 | `numara` | `12` | 1-999, Arduino komutlarındaki ID |
+| 3 | `MAC` | `AA:BB:CC:DD:EE:01` | Bluetooth MAC adresi |
+| 4 | `isim` | `SalonSicaklik` | Açıklama (opsiyonel) |
+| 5 | `read_cmd` | `READ` | Okuma komutu |
+| 6 | `timeout_ms` | `1000` | Cevap bekleme (100-30000) |
+| 7 | `display_id` | `103` | Ekran nesne ID (0=yok) |
+
+**Kullanım komutları:** `BL_READ_ALL`, `BL_READ,n`, `BL_SEND,n,cmd`, `BL_TIMER,sec`, `BL_LIST`, `BL_STATUS`
+
+**Neden kökte?** `BL_*` komutları dosya adı almaz — sabit konumdan okur.
+
+> 💡 **Dosya yoksa** Gateway komutları `ERR:BL:NO_DEVICES` döner.
 
 ---
 
@@ -427,16 +541,11 @@ oledresim/
 > sahneleri **tekrar** `SAVE_SCENE` ile kaydedin.
 >
 > ✅ **Diğer tüm dosyalar kopyalanabilir:** `images/`, `icons/`,
-> `fonts/`, `radio.txt`, `radyo.m3u`, `font.txt` — bunlar sorunsuz
-> taşınır. Sadece `scene_x.json` dosyaları bu kuralın dışındadır.
->
-> 💡 **Neden böyle?** SAF, kullanıcı izniyle klasör erişimi verir. Bu
-> izin **her cihaz için ayrı** kaydedilir. Kopyalanan JSON dosyaları yeni
-> cihazda eski cihazın URI bilgisine referans verdiği için karışıklık
-> çıkar. Uygulama `SAVE_SCENE` ile yazınca izinler güncel cihaza göre
-> sıfırdan oluşturulur.
+> `fonts/`, `radio.txt`, `radyo.m3u`, `bt_devices.txt`, `font.txt`,
+> `matrix_font.txt` — bunlar sorunsuz taşınır. Sadece `scene_x.json`
+> dosyaları bu kuralın dışındadır.
 
-> 💡 **v3.5 Yenilik:** Menüden **Sahne Geri Yükle**'ye bastığında 0-9
+> 💡 **v3.5+ Yenilik:** Menüden **Sahne Geri Yükle**'ye bastığında 0-9
 > arası slotları **renkli liste** olarak görebilirsin. Dolu slotlar
 > siyah, boş slotlar gri görünür. Her satırda dosya boyutu ve son
 > değişiklik tarihi yazar.
@@ -466,7 +575,7 @@ Klasör seçimi tamamlandıktan sonra Arduino ile test etmeye hazırsın.
 
 **Seçenek A — Bluetooth (HC-05 / HC-06)**
 
-**Seçenek B — USB-OTG (FT232RL / CH340 / CP2102)** ← v3.5 yeni
+**Seçenek B — USB-OTG (FT232RL / CH340 / CP2102)** ← v3.5'ten beri
 
 ### Adım 1 — Arduino'suz Test
 
@@ -494,7 +603,7 @@ Artık EasyOLED menüsünden **Bluetooth** dediğinde HC-05 listede görünecekt
 > misiniz?"** diye sorar. **Aç** dediğinde sistem izni gelir, onayladığında
 > cihaz listesi açılır.
 
-### Adım 2B — USB-OTG Bağlantı (v3.5 yeni)
+### Adım 2B — USB-OTG Bağlantı (v3.5+)
 
 1. USB-OTG kablosunu telefona tak
 2. FT232RL / CH340 / CP2102 modülünü kabloya tak (Arduino'ya bağlı olmalı)
@@ -534,31 +643,31 @@ void loop() {
 **Beklenen sonuç:** EasyOLED ekranında **Merhaba EasyOLED** yazısı
 görünür ve menü rengi **yeşile** döner (bağlantı kuruldu).
 
-### Adım 4 — v3.5 Yeniliklerini Test Et (opsiyonel)
+### Adım 4 — v3.6 Yeniliklerini Test Et (opsiyonel)
 
-**Müzik kontrolü:**
-
-```cpp
-bt.println("MEDIAPLAYER,201,300,300,120,120,#FF0000,#333333,0,0");
-bt.println("MP_MODE,201,0");     // MP3 modu
-bt.println("MP_PLAY,201");       // Çalmaya başla
-// Yanıt: ACK_OK:MP_PLAY:201
-```
-
-**Işık sensörü:**
+**Renk geçişli gauge (gradient):**
 
 ```cpp
-bt.println("SENSOR_START,light,500");
-// Yanıt: ACK_OK:SENSOR_START:light:500
-// Sonra periyodik: SENSOR_DATA:light,<lux>
+bt.println("GAUGE,10,540,500,300,0,100,70,95,#00FF00,#FFFF00,#FFFFFF,50,135,270,1,0,0,90,#FF0000,1,#00FF00,#FFFF00,#FF0000");
 ```
 
-**Yuvarlak resim:**
+**Çok satırlı TEXT (v3.6 auto-box):**
 
 ```cpp
-// x,y = MERKEZ, width = ÇAP
-bt.println("IMAGE,10,200,200,150,150,kadran.png,100,1.0,TRANSPARENT,GRAY,0,0,-1,-1,-1,0,1.0,1");
+bt.println("TEXT,20,Sicaklik: 25\\u00B0C\\nNem: 65%\\nBasinc: 1013 hPa,100,100,28,#FFFFFF,CENTER,1,1,TRANSPARENT,1.0,0,0,0,0,TRANSPARENT,2,0,8,,1.0,0,0");
 ```
+
+**LED Matrix:**
+
+```cpp
+bt.println("MATRIX_TEXT,30,100,600,8,32,16,0.05,#00FF00,#000000,#333333,MERHABA");
+```
+
+**TTS sayı okuma (dil-farkında):**
+
+Menüden **Dil → Türkçe** veya **English** seç. Bir butona tıkladığında
+sayı otomatik olarak kelimeyle okunur (Türkçe: "yüz doksan iki" /
+İngilizce: "one hundred ninety two").
 
 ---
 
@@ -567,6 +676,8 @@ bt.println("IMAGE,10,200,200,150,150,kadran.png,100,1.0,TRANSPARENT,GRAY,0,0,-1,
 ### Mevcut Sürümü Kontrol Et
 
 **☰ menü** → **Hakkında** → sürüm numarası görünür.
+
+**Launcher'da:** Uygulama simgesi altında **"EasyOLED 3.6.0"** yazar.
 
 ### Güncelleme Adımları
 
@@ -578,6 +689,16 @@ bt.println("IMAGE,10,200,200,150,150,kadran.png,100,1.0,TRANSPARENT,GRAY,0,0,-1,
 > ⚠️ **Kaldırma ve Yeniden Yükleme**: Uygulamayı **kaldırırsan** klasörün
 > (`oledresim/`) silinmesi gerekmez — Android senden onay ister.
 > "Hayır" dersen dosyalar korunur.
+
+### v3.5.x → v3.6.0 Yükseltme Notları
+
+- ✅ **Aynı keystore** → imza değişmez
+- ✅ **Aynı applicationId** (`com.mikrobotik.easyoled_ver_3_5`) → yükseltme algılanır
+- ✅ **Kaydedilmiş sahneler** (SAVE_SCENE slot 0-9) **korunur**
+- ✅ **Tercihler** (dil, son BT cihazı, son parça index) **korunur**
+- ✅ **Radyo / müzik ayarları** (radio.txt, radyo.m3u) **korunur**
+
+**Yeni dosya:** `bt_devices.txt` (Bluetooth Gateway kullanacaksan kök klasöre ekle).
 
 ---
 
@@ -598,9 +719,10 @@ Kurulum sırasında bir sorunla karşılaşırsan:
 - [Objects](Objects)
 - [Controls](Controls)
 - [Events](Events)
+- [Special Characters](Special-Characters)
 - [Troubleshooting](Troubleshooting)
 - [FAQ](FAQ)
 
 ---
 
-*Son güncelleme: 2026-10-17*
+*Son güncelleme: 2026 — EasyOLED v3.6.0*
