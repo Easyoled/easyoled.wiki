@@ -1,39 +1,33 @@
 # EasyOLED Design
 
-**EasyOLED Design**, EasyOLED panellerini **PC'de tasarlamak** için kullanılan masaüstü programdır.
+**EasyOLED Design**, EasyOLED ekranları için komut ve panel yapılarını **PC'de hazırlamak, önizlemek ve test etmek** amacıyla kullanılan masaüstü yardımcı programıdır.
 
-📥 **[Son Sürümü İndir](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design_v1_5_0)** ← Rolling tag
+📥 **[Tüm Sürümler ve İndirme (GitHub Releases)](https://github.com/Easyoled/easyoled/releases)**
 
 ---
 
 ## 🎯 Neden Design Kullanmalıyım?
 
-EasyOLED'in felsefesi **iş bölümü** üzerine kuruludur:
+EasyOLED'de **tasarım/komut hazırlama**, **veri üretme** ve **ekran çizimi** ayrılmıştır:
 
 | Görev | Kim Yapar? | Nerede Yapılır? |
 |-------|-----------|-----------------|
-| **Tasarım** (nesne yerleştirme) | Sen | **EasyOLED Design** (PC) |
-| **Veri** (sensör değeri, buton) | Arduino/ESP32 | Arduino kodu |
-| **Görüntüleme** (ekrana çizim) | EasyOLED | Telefon |
+| **Komut / Panel Hazırlama** | Sen | **EasyOLED Design** (PC) |
+| **Veri Üretme** (sensör, tetikleme) | Arduino / ESP32 | Mikrodenetleyici kodu |
+| **Ekrana Çizim** | EasyOLED | Telefon / Cihaz |
 
-Geleneksel ekranlarda (OLED, TFT, Nextion) **her şey Arduino'da** yapılırdı:
+Geleneksel yaklaşımda ekran kütüphanesi ve çizim yükü doğrudan mikrodenetleyicide tutulurken, EasyOLED mimarisinde ekran çizimi ve sahne yönetimi cihaz tarafında gerçekleşir; mikrodenetleyici yalnızca gerekli komut ve güncellemeleri (`UPDATE`, `SETSTATE`, kontrol komutları vb.) gönderir. Böylece düşük RAM'li kartlarda (örneğin Arduino UNO) büyük ekran arayüzleri yönetmek kolaylaşır.
 
-```
-❌ Eski yöntem:
-Arduino → Kütüphane (Adafruit_SSD1306) → I2C → Ekran
-   ↑ Hem tasarım hem veri burada
-```
+---
 
-EasyOLED'de iş bölümü vardır:
+## 📦 Sürüm Geçmişi ve v1.5.0 Yenilikleri
 
-```
-✅ EasyOLED yöntemi:
-Tasarım:  EasyOLED Design (PC) → JSON → Telefon
-Veri:     Arduino → Serial → EasyOLED → Ekran
-                    ↑ Sadece UPDATE
-```
-
-**Sonuç:** Arduino **UNO'nun 2 KB RAM'i bile yeterli** — çünkü hiçbir görsel veri tutulmaz.
+* **JSON Yapısının İkiye Bölünmesi (`commands_1_5_0.json` & `help.json`):** Önceki sürümlerde tek parça kullanılan `commands.json` yapısı **v1.5.0** ile birlikte **`commands_1_5_0.json`** ve **`help.json`** olmak üzere iki ayrı dosyaya ayrıldı. Eski sürümlerle `commands.json`, v1.5.0 ile ise `commands_1_5_0.json` ve `help.json` birlikte kullanılmalıdır.
+* **Türkçe ve İngilizce Yardım Ekranları:** Menülere Türkçe (TR) ve İngilizce (EN) yardım ekranları eklendi. Program kullanımı, olaylar ve notlarla ilgili bilgilere doğrudan uygulama içindeki yardım ekranlarından ulaşabilirsiniz.
+* **Kontrol Komutlarında Otomatik ID (`auto_id`):** Sağ penceredeki kontrol komutlarında `id` parametresi bulunması ve çakışma riski nedeniyle, `auto_id` tanımlı komutlar ekrana gelirken mevcut son ID'nin 1 fazlası otomatik yazılır. Kullanıcı ID değerini kontrol ederek gerekirse elle değiştirebilir.
+* **Seçim (`choice`) Alanlarında Elle Giriş ve Görsel Uyarı:** Seçim kutularında klavyeden manuel giriş yapılabilir ve değer anlık kontrol edilir. Listede olmayan geçersiz bir değer girildiğinde kutu belirgin kırmızı (`#FF0000`) ve beyaz yazılı uyarı verir; geçerli değer girildiğinde veya listeden seçildiğinde normal rengine döner.
+* **Seri Port Karakter Kodlama Notları (UTF-8 / `SS_` / `UU_` / Unicode):** EasyOLED Design metinleri seri port üzerinden **UTF-8** olarak gönderir. Doğrudan Türkçe karakter gönderemeyen seri kaynaklarda (örneğin Arduino) `SS_` / `UU_` veya Unicode karşılıkları kullanılabilir; UTF-8 gönderen kaynaklardan gelen metinler de desteklenir.
+* **Sade `.exe` Yapısı:** `EasyOLED_Designer_v1.5.0.exe`, `commands_1_5_0.json` ve `help.json` dosyalarını dışarıdan okuyacak şekilde paketlenmiştir.
 
 ---
 
@@ -43,166 +37,40 @@ Veri:     Arduino → Serial → EasyOLED → Ekran
 
 | | |
 |---|---|
-| **İşletim Sistemi** | Windows 7/10/11 (64-bit) |
-| **Bluetooth** | Dahili veya USB dongle |
-| **Diğer** | .NET Framework (genellikle hazır) |
+| **İşletim Sistemi** | Windows (64-bit) |
+| **Bağlantı** | Seri port / USB / Bluetooth bağlantısı (kullanım senaryosuna göre) |
+| **Yardımcı Dosyalar** | `commands_1_5_0.json` ve `help.json` (v1.5.0 için) |
 
 ### Adımlar
 
-1. **[Son sürümü indir](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design_v1_5_0)**
-2. `.zip` dosyasını bir klasöre çıkart
-3. `EasyOLED_Design.exe` dosyasına çift tıkla
-4. Windows SmartScreen uyarısı çıkarsa → **"Yine de çalıştır"**
+1. **[GitHub Releases sayfasına git](https://github.com/Easyoled/easyoled/releases)** ve ihtiyacınız olan sürümü (örneğin **v1.5.0**) seçin.
+2. İndirdiğiniz `.exe` dosyasını (ve varsa ilgili `.json` dosyalarını) aynı klasöre koyun.
+3. Çalıştırılabilir dosyaya (örneğin `EasyOLED_Designer_v1.5.0.exe`) çift tıklayın.
+4. Windows SmartScreen uyarısı görünürse **"Ek bilgi" → "Yine de çalıştır"** seçeneğini kullanın.
 
 ---
 
 ## 🚀 Hızlı Başlangıç
 
-### 1. Telefonu Bağla
-
-1. Telefonda **EasyOLED'i aç**
-2. HC-05 Bluetooth modülünü eşleştir (telefon Ayarları → Bluetooth)
-3. Telefonda **☰ Menü → Bluetooth Bağlantısı → HC-05 seç**
-4. Menü rengi **yeşile** dönsün
-
-### 2. Design'ı PC'de Aç
-
-1. `EasyOLED_Design.exe` çalıştır
-2. **"Bağlan"** butonuna bas
-3. PC'nin Bluetooth cihaz listesinden **telefonunu seç**
-4. Bağlantı kurulunca **"Bağlı"** yazısı görünür
-
-> 💡 **İpucu:** Arduino kartı olmadan bile bağlanabilirsin. Design doğrudan telefonla konuşur — Arduino araya girmez.
-
-### 3. İlk Panelini Yap
-
-1. Sol panelden nesne seç (örn. **TEXT**)
-2. Canvas'a sürükle
-3. Sağ panelden parametreleri ayarla (ID, pozisyon, renk...)
-4. **"Gönder"** butonuna bas → telefonda anında görünür
-
-### 4. Kaydet
-
-1. **File → Save As** → `panel.json`
-2. Bu dosyayı telefona kopyala (`oledresim/panel.json`)
-3. Arduino'dan: `RESTORE_SCENE,0` veya dosya adına göre
-
----
-
-## 🎨 Nesne Yerleştirme
-
-Her nesnenin **benzersiz bir ID**'si olmalı. Bu ID'ler Arduino'da kullanılır:
-
-| Nesne | Örnek ID | Arduino Kullanımı |
-|-------|----------|-------------------|
-| Thermometer | 10 | `UPDATE,10,22.5` |
-| Text (değer) | 20 | `LINK,20,10,currentValue` |
-| Button | 30 | `BTN_CLICK:0,30,...` |
-| MediaPlayer | 201 | `MP_PLAY,201` |
-
-### ID Aralığı Önerisi
-
-| Sayfa | ID Aralığı |
-|-------|------------|
-| Sayfa 0 | 1-99 |
-| Sayfa 1 | 100-199 |
-| Sayfa 2 | 200-299 |
-| Sayfa 3 | 300-399 |
-| ... | ... |
-
-Bu sayede ID çakışması olmaz.
-
----
-
-## 🔗 LINK Kurma
-
-TEXT'in bir nesneyi otomatik takip etmesi için **LINK** kullan:
-
-**Design'da:**
-1. TEXT nesnesi seç
-2. Sağ panelde **"LINK"** bölümü
-3. Hedef nesneyi seç (örn. THERM id=10)
-4. Property seç: `currentValue`
-5. **Uygula**
-
-**Arduino'da:** Sadece hedefi güncelle:
-```cpp
-bt.println("UPDATE,10,22.5");   // TEXT id=20 otomatik güncellenir
-```
-
----
-
-## 💾 Kaydetme ve Telefona Aktarma
-
-### Design'da Kaydet
-
-- **File → Save** → `proje.json`
-
-### Telefona Aktar
-
-**Yol A — USB kablo:**
-```bash
-adb push proje.json /sdcard/oledresim/
-```
-
-**Yol B — Manuel:**
-1. `proje.json`'u telefona kopyala (e-posta, cloud, USB)
-2. `oledresim/` klasörüne taşı
-
-### Telefonda Yükle
-
-Arduino'dan:
-```cpp
-bt.println("RESTORE_SCENE,0");
-```
-
-Veya manuel: **☰ Menü → Sahne Geri Yükle → slot 0**
-
----
-
-## 🔌 Canlı Test (Arduino'suz)
-
-Design'ın en güçlü özelliği — **Arduino olmadan** test:
-
-1. Design'da nesne oluştur
-2. **"Gönder"** bas → telefonda anında görünür
-3. Parametre değiştir → tekrar gönder → canlı dene
-4. Beğendiğinde JSON'a kaydet
-
-**Faydası:**
-- Arduino'ya kod yükleme bekleme yok
-- Anlık geri bildirim
-- Hata ayıklama hızlı
+1. **Bağlantıyı Kurun:** Telefonda/cihazda EasyOLED'i açın, Bluetooth/seri bağlantıyı hazırlayın ve Design üzerinden bağlantıyı kurun.
+2. **Nesne veya Komut Seçin:** Sol listeden nesne komutlarını, sağ listeden kontrol komutlarını seçin ve parametrelerini (`id`, koordinat, metin, renk, seçenekler vb.) düzenleyin.
+3. **Canlı Gönderin ve Test Edin:** Üretilen komutu **"Gönder"** ile anında gönderip ekrandaki sonucu görün; parametreleri değiştirerek hızlıca test edin.
+4. **Sahne / Komut Kaydı:** İhtiyacınıza göre komutları kopyalayın veya sahne kaydetme/geri yükleme (`SAVE_SCENE` / `RESTORE_SCENE`) akışını kullanın.
 
 ---
 
 ## ⚠️ Sık Karşılaşılan Sorunlar
 
-| Sorun | Çözüm |
-|-------|-------|
-| Design telefonu görmüyor | Telefonda Bluetooth açık mı? HC-05 eşleştirilmiş mi? |
-| Bağlantı kopuyor | HC-05'i yeniden başlat, telefonu yakın tut |
-| Gönderilen nesne görünmüyor | ID çakışması var mı? (aynı ID iki farklı nesnede) |
-| Türkçe karakter bozuk | Design UTF-8 desteği var — yeni sürümü indir |
-| Kaydedilen JSON açılmıyor | v1.0 uyumlu mu kontrol et (v2.0+ gerekebilir) |
+| Sorun | Kontrol / Çözüm |
+|-------|-----------------|
+| Nesne veya kontrol eklenince ekranda görünmüyor | Sayfa ve `id` çakışması olup olmadığını kontrol edin; `auto_id` destekli komutlarda atanan ID'yi inceleyin. |
+| Seçim kutusu kırmızı görünüyor | Girilen değer parametrenin geçerli seçenek listesinde yok demektir; geçerli bir değer girin veya listeden seçin. |
+| Türkçe karakterler bozuk görünüyor | Design üzerinden UTF-8 gönderim yapılır; Arduino gibi kaynaklardan gönderirken karakter kodlama kurallarını ve `help.json` notlarını kontrol edin. |
+| v1.5.0 açılırken dosya hatası veriyor | `commands_1_5_0.json` ve `help.json` dosyalarının `.exe` ile aynı dizinde bulunduğunu doğrulayın. |
 
 ---
 
-## 📚 İlgili Sayfalar
+## 🔗 Bağlantılar
 
-- [Home](Home)
-- [Quick Start](Quick-Start)
-- [Objects](Objects)
-- [Controls](Controls)
-- [Examples](Examples)
-- [Advanced Features](Advanced-Features)
-
----
-
-## 🔗 Dış Bağlantı
-
-📥 **[Design İndir (rolling tag)](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design_v1_5_0)**
-
----
-
-*Son güncelleme: 2026-10-17*
+* **[Tüm Sürümler (GitHub Releases)](https://github.com/Easyoled/easyoled/releases)**
+* **[Wiki Ana Sayfa](Home)**
