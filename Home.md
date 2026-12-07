@@ -78,7 +78,7 @@
 
 ## 📚 Documentation
 
-- [**EasyOLED Design**](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design) — **PC tasarım aracı** (masaüstü, Arduino'suz test)
+- [**EasyOLED Design**](https://github.com/Easyoled/easyoled/wiki/EasyOLED%E2%80%90Design) — **PC tasarım aracı** (masaüstü, Arduino'suz test)
 - [Installation](Installation) — APK kurulumu, izinler, klasör yapısı
 - [Quick Start](Quick-Start) — 5 dakikada ilk panel
 - [Python Setup](Python_Setup) — Python araçları kurulumu (simülatör)
@@ -124,7 +124,7 @@ oledresim/
 
 **4. Design programından panel hazırla**
 
-[**EasyOLED Design**](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design) ile tasarla → JSON olarak kaydet → telefonundaki `oledresim/` klasörüne kopyala.
+[**EasyOLED Design**](https://github.com/Easyoled/easyoled/wiki/EasyOLED%E2%80%90Design) ile tasarla → JSON olarak kaydet → telefonundaki `oledresim/` klasörüne kopyala.
 
 **5. Arduino/ESP32'yi bağla**
 
