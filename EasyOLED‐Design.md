@@ -1,6 +1,6 @@
 # EasyOLED Design
 
-**EasyOLED Design**, EasyOLED ekranları için komut ve panel yapılarını **PC'de hazırlamak, önizlemek ve test etmek** amacıyla kullanılan masaüstü yardımcı programıdır.
+**EasyOLED Design**, PC üzerinden EasyOLED uygulamasıyla doğrudan haberleşerek ekran tasarımınızı **telefon ekranı üzerinde gerçek zamanlı (WYSIWYG — canlı)** oluşturmanızı sağlayan masaüstü yardımcı programıdır.
 
 📥 **[Tüm Sürümler ve İndirme (GitHub Releases)](https://github.com/Easyoled/easyoled/releases)**
 
@@ -8,15 +8,17 @@
 
 ## 🎯 Neden Design Kullanmalıyım?
 
-EasyOLED'de **tasarım/komut hazırlama**, **veri üretme** ve **ekran çizimi** ayrılmıştır:
+Klasik HMI ekran editörlerinde (örneğin Nextion) tasarım PC'de offline hazırlanır, derlenir ve SD kart/kablo ile ekrana yüklenip sonucu ancak o zaman görürsünüz. **EasyOLED Design** ise **gerçek zamanlı canlı tasarım (WYSIWYG)** mantığıyla çalışır: gönderdiğiniz her nesne, koordinat, renk ve güncelleme anında doğrudan telefon ekranında oluşur.
 
-| Görev | Kim Yapar? | Nerede Yapılır? |
-|-------|-----------|-----------------|
-| **Komut / Panel Hazırlama** | Sen | **EasyOLED Design** (PC) |
-| **Veri Üretme** (sensör, tetikleme) | Arduino / ESP32 | Mikrodenetleyici kodu |
-| **Ekrana Çizim** | EasyOLED | Telefon / Cihaz |
+| Görev | Kim Yapar? | Nerede Gerçekleşir? |
+|-------|-----------|---------------------|
+| **Canlı Tasarım ve Komut Gönderimi** | Sen | **EasyOLED Design** (PC → Telefon) |
+| **Gerçek Zamanlı Görüntüleme** | EasyOLED | Telefon Ekranı (Anlık WYSIWYG) |
+| **Veri ve Kontrol** (sensör, tetikleme) | Arduino / ESP32 | Mikrodenetleyici kodu |
 
-Geleneksel yaklaşımda ekran kütüphanesi ve çizim yükü doğrudan mikrodenetleyicide tutulurken, EasyOLED mimarisinde ekran çizimi ve sahne yönetimi cihaz tarafında gerçekleşir; mikrodenetleyici yalnızca gerekli komut ve güncellemeleri (`UPDATE`, `SETSTATE`, kontrol komutları vb.) gönderir. Böylece düşük RAM'li kartlarda (örneğin Arduino UNO) büyük ekran arayüzleri yönetmek kolaylaşır.
+Bu yaklaşım sayesinde:
+* Tasarımı SD kartla taşıma veya tekrar tekrar derleyip yükleme derdi olmadan **doğrudan gerçek ekran üzerinde görerek** şekillendirirsiniz.
+* Ekran çizimi ve sahne yönetimi telefon tarafında yapıldığı için mikrodenetleyici yalnızca gerekli veri ve komutları (`UPDATE`, `SETSTATE` vb.) gönderir; **Arduino UNO gibi düşük RAM'li kartlar bile rahatlıkla yeterlidir.**
 
 ---
 
