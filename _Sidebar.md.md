@@ -19,6 +19,10 @@
 - [Advanced Features](Advanced-Features)
 - [Examples](Examples)
 
+**📱 Yan Uygulamalar**
+- [Yan Uygulamalar](Side-Apps)
+- [cameracolor1](Side-App-cameracolor1)
+
 **Destek**
 - [Troubleshooting](Troubleshooting)
 - [FAQ](FAQ)
