@@ -2,7 +2,7 @@
 
 **EasyOLED Design**, EasyOLED panellerini **PC'de tasarlamak** için kullanılan masaüstü programdır.
 
-📥 **[Son Sürümü İndir](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design)** ← Rolling tag
+📥 **[Son Sürümü İndir](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design_v1_5_0)** ← Rolling tag
 
 ---
 
