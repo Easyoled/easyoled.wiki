@@ -49,7 +49,7 @@ Veri:     Arduino → Serial → EasyOLED → Ekran
 
 ### Adımlar
 
-1. **[Son sürümü indir](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design)**
+1. **[Son sürümü indir](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design_v1_5_0)**
 2. `.zip` dosyasını bir klasöre çıkart
 3. `EasyOLED_Design.exe` dosyasına çift tıkla
 4. Windows SmartScreen uyarısı çıkarsa → **"Yine de çalıştır"**
@@ -201,7 +201,7 @@ Design'ın en güçlü özelliği — **Arduino olmadan** test:
 
 ## 🔗 Dış Bağlantı
 
-📥 **[Design İndir (rolling tag)](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design)**
+📥 **[Design İndir (rolling tag)](https://github.com/Easyoled/easyoled/releases/tag/EasyOLED_Design_v1_5_0)**
 
 ---
 
