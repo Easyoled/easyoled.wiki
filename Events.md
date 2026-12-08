@@ -4,7 +4,7 @@ Uygulamanın Arduino / ESP32'ye gönderdiği tüm mesajlar. Her mesajın sonuna 
 
 **Kullanım amacı:** Arduino geliştiricisi, EasyOLED design programıyla hazırladığı arayüzü çalıştırırken seri porttan hangi verileri alacağını bu sayfadan öğrenir.
 
-**Sürüm:** 3.6.0
+**Sürüm:** 3.6.1
 
 ---
 
@@ -24,6 +24,8 @@ Uygulamanın Arduino / ESP32'ye gönderdiği tüm mesajlar. Her mesajın sonuna 
 12. [Timer Event'leri](#12-timer-eventleri)
 13. [Hata Mesajları](#13-hata-mesajları)
 14. [Veri Format Referansları](#14-veri-format-referansları)
+15. [BEEP Event'leri (v3.6.1)](#15-beep-eventleri-v361)
+16. [PROVIDER Event'leri (v3.6.1)](#16-provider-eventleri-v361)
 
 ---
 
@@ -489,6 +491,11 @@ Tüm olası hata mesajları. `ERR:` öneki ile başlar.
 | `ERR:BL:NOT_INIT` | Gateway başlatılamadı |
 | `ERR:BL:NO_DEVICES` | Kayıtlı cihaz yok |
 | `ERR:TIMER_STOP:id:NOT_FOUND` | Durdurulacak timer yok |
+| `ERR:PROVIDER_START:MISSING_PARAMS` | Zorunlu parametre eksik |
+| `ERR:PROVIDER_START:INVALID_URI` | URI geçersiz |
+| `ERR:PROVIDER_STOP:NOT_FOUND` | Belirtilen provider id yok |
+| `ERR:PROVIDER:PERMISSION_DENIED` | URI erişim izni yok |
+
 
 ---
 
@@ -578,6 +585,68 @@ BL_DATA,12,23.5,13,45.2,15,ON,16,OFF
 
 ---
 
+## 15. BEEP Event'leri (v3.6.1)
+
+| Format | Yanıt Verdiği Komut |
+|--------|---------------------|
+| `ACK_OK:BEEP` | `BEEP` onayı |
+| `ACK_OK:BEEP_STOP` | `BEEP_STOP` onayı |
+
+> ⚠️ BEEP komutu **asenkron** çalışır — bip süresi boyunca Arduino bloklanmaz. Yeni `BEEP` veya `BEEP_STOP` geldiğinde önceki bip kesilir.
+
+---
+
+## 16. PROVIDER Event'leri (v3.6.1)
+
+`PROVIDER_START`, `PROVIDER_STOP`, `PROVIDER_STATUS` komutları ve runtime veri akışı.
+
+### 16.1 Başlatma / Durdurma
+
+| Format | Yanıt Verdiği Komut |
+|--------|---------------------|
+| `ACK_OK:PROVIDER_START:id:pollMs` | `PROVIDER_START` — gerçek poll aralığı döner |
+| `ACK_OK:PROVIDER_STOP:id` | Tek provider durduruldu |
+| `ACK_OK:PROVIDER_STOP:ALL` | Tüm provider'lar durduruldu |
+| `PROVIDER_STATUS:id:RUNNING:uri=...:lastSeq=N:lastMs=...` | Çalışıyor |
+| `PROVIDER_STATUS:id:TIMEOUT:...` | Timeout durumunda |
+| `PROVIDER_STATUS:DONE` | Rapor bitti |
+
+### 16.2 Periyodik Veri
+
+| Format | Açıklama |
+|--------|----------|
+| `PROVIDER_DATA:id,frame[,name]` | Yeni veri okundu — `frame` = dataCol değeri, `name` = nameCol değeri (opsiyonel) |
+| `PROVIDER_TIMEOUT:id` | Belirtilen `timeoutMs` boyunca yeni veri gelmedi |
+| `PROVIDER_RECOVERED:id` | Timeout sonrası veri akışı geri geldi |
+
+**Örnek akış (cameracolor1):**
+```
+→ PROVIDER_START,1,content://com.mikrobotik.cameracolor1.colorprovider/color,1500,sequence,frame,,1,15000,0
+← ACK_OK:PROVIDER_START:1:500
+← PROVIDER_DATA:1,#FF8800
+← PROVIDER_DATA:1,#FF8800        (DEDUP modunda tekrar gönderilmez)
+← PROVIDER_DATA:1,#FFCC00        (değişti → gönderildi)
+… (15 sn veri yok)
+← PROVIDER_TIMEOUT:1
+… (veri geri geldi)
+← PROVIDER_RECOVERED:1
+← PROVIDER_DATA:1,#00CCFF
+```
+
+### 16.3 Hata Mesajları
+
+| Format | Anlamı |
+|--------|--------|
+| `ERR:PROVIDER_START:MISSING_PARAMS` | Zorunlu parametre eksik |
+| `ERR:PROVIDER_START:INVALID_URI` | URI geçersiz |
+| `ERR:PROVIDER_START:MAX_REACHED` | Aynı anda çalışan provider limiti aşıldı |
+| `ERR:PROVIDER_STOP:NOT_FOUND` | Belirtilen id aktif değil |
+| `ERR:PROVIDER:PERMISSION_DENIED` | Provider URI erişim izni yok |
+| `ERR:PROVIDER:QUERY_FAILED:id:msg` | ContentResolver.query hatası |
+
+
+---
+
 ## Pratik Arduino Örneği
 
 En sık kullanılan akış — bir Buton tıklaması:
@@ -615,4 +684,4 @@ void loop() {
 
 ---
 
-*Son güncelleme: 2026 — EasyOLED v3.6.0*
+*Son güncelleme: 2026 — EasyOLED v3.6.1*
