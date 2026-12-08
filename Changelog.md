@@ -11,6 +11,147 @@ Bu proje [Semantic Versioning](https://semver.org/) kullanır:
 
 ---
 
+## [v3.6.1] — 2026-12
+
+**Ana odak:** Kritik bug fix'ler + BEEP komutu + PROVIDER köprüsü + cameracolor1 yan uygulama.
+
+v3.6.1, kullanıcı geri bildirimlerine dayalı **kritik bug fix'ler**, **BEEP komutu** (buzzer yerine telefon hoparlörü) ve **PROVIDER köprüsü** (harici uygulamalardan ContentProvider verisi okuma) getiriyor. Ayrıca ilk yan uygulama **cameracolor1 v1.0.0** yayınlandı.
+
+---
+
+### 🆕 Yeni Özellikler
+
+#### 🔊 BEEP Komutu — Buzzer Yerine Telefon Hoparlörü
+
+Arduino'da buzzer modülüne gerek yok. Telefon hoparlöründen sinüs dalgası ile ton üretir.
+
+| Komut | Açıklama |
+|-------|----------|
+| `BEEP` | 100ms kısa bip |
+| `BEEP,3` | 3 saniye bip |
+| `BEEP,3,1500` | 3s, 1500 Hz (daha tiz) |
+| `BEEP,3,1500,80` | 3s, 1500 Hz, %80 ses |
+| `BEEP_STOP` | Aktif bip'i kes |
+
+**Kullanım:** Multimetre, alarm paneli, sağlık cihazı gibi sesli geri bildirim gerektiren projeler.
+
+#### 📡 PROVIDER Komutları — ContentProvider Köprüsü
+
+Harici uygulamaların **ContentProvider**'ından periyodik veri okur, Arduino'ya iletir.
+
+```
+PROVIDER_START,id,uri,intervalMs[,seqCol][,dataCol][,nameCol][,mode][,timeoutMs][,timeoutAlarm]
+PROVIDER_STOP,id
+PROVIDER_STOP → tümünü durdur
+PROVIDER_STATUS
+```
+
+**Otomatik poll aralığı:**
+- 900+ ms → /3 (1500 → 500ms)
+- 400-900 ms → /2 (900 → 450ms)
+- <400 ms → /2 (min 100ms)
+
+**Mode:**
+- `0 = RAW` → her yeni seq'te gönder
+- `1 = DEDUP` (default) → sadece veri değişince gönder
+
+**Yanıtlar:**
+- `ACK_OK:PROVIDER_START:id:pollMs`
+- `PROVIDER_DATA:id,frame[,name]`
+- `PROVIDER_TIMEOUT:id` — veri gelmiyor
+- `PROVIDER_RECOVERED:id` — veri geri geldi
+
+**Örnek — cameracolor1:**
+```
+PROVIDER_START,1,content://com.mikrobotik.cameracolor1.colorprovider/color,1500,sequence,frame,,1,15000,0
+```
+
+#### 🎨 IMAGEMAP `debugHits` Parametresi
+
+Tasarım aşamasında hit alanlarını **renkli çerçeveyle** gösterir.
+
+- `debugHits=1` → çerçeveler görünür (dizayn)
+- `debugHits=0` → kapalı (üretim)
+
+**NOT:** SAVE_SCENE'de otomatik 0, RESTORE_SCENE'de 0 kabul edilir. `SETSTATE,id,debugHits,0` ile anında kapatılabilir.
+
+**Ek:** IMAGEMAP `hitCount` sınırı **10 → 20** yükseltildi.
+
+---
+
+### 🐛 Kritik Düzeltmeler
+
+#### TEXT `inputType` Bug Fix
+
+`formatNumericValue()` artık `inputType` ve `decimalPlaces` uyumlu:
+
+| `inputType` | `$+0.5` sonucu |
+|-------------|----------------|
+| `1` (int) | `34` (truncate) |
+| `2` (float, decimalPlaces=2) | `34.50` |
+| `0` (text, legacy) | `34.50` |
+
+**Önceden:** int modunda bile "34.50" gösteriyordu.
+
+#### ALARM_MESSAGE — Background Restore
+
+Alarm dismiss edildiğinde sayfa arka planı artık **orijinal renge** dönüyor. Önceden her zaman siyaha resetleniyordu.
+
+#### IMAGE `isCircular` SETSTATE Fix
+
+SETSTATE sırasında `isCircular` alanı Gson deserialization'da düşüyordu → yuvarlak resimler kare oluyordu. `copyWith` pattern ile düzeltildi.
+
+**Sonuç:** `SETSTATE,id,rotation,45` artık yuvarlak resimde **kendi ekseninde** döndürüyor.
+
+#### ImageMapObj SETSTATE Fix
+
+`hits` listesi ve `debugHits` alanı SETSTATE sırasında korunuyor. Önceden SETSTATE `hits`'i siliyordu.
+
+---
+
+### 📱 Yeni Yan Uygulama — cameracolor1 v1.0.0
+
+EasyOLED ile birlikte çalışan ilk yan uygulama. Kamera görüntüsünden renk okur, ContentProvider üzerinden EasyOLED'e aktarır.
+
+- **Minimum EasyOLED:** v3.6.1 (`PROVIDER_START` gerekli)
+- **Android:** 9+ için split-screen/yüzer pencere önerilir
+- **İndir:** [cameracolor1 v1.0.0](https://github.com/Easyoled/easyoled/releases/tag/sideapp-cameracolor1-v1.0.0)
+
+---
+
+### 📋 Değişen Dosyalar
+
+| Dosya | Değişiklik |
+|-------|------------|
+| `MainActivity.kt` | BEEP, PROVIDER, formatNumericValue, ALARM bg |
+| `CommandParser.kt` | BEEP/STOP, PROVIDER_START/STOP/STATUS |
+| `OledController.kt` | ImageMapObj `debugHits` |
+| `SceneManager.kt` | IMAGE `isCircular`, ImageMapObj `hits` korunması |
+| `commands.json` (1.5.1) | BEEP, BEEP_STOP, PROVIDER_START/STOP/STATUS |
+| `help.json` (TR+EN) | BEEP, PROVIDER, split-screen notları |
+
+---
+
+### 🔄 v3.6.0'dan Yükseltme
+
+- ✅ Aynı keystore → imza değişmez
+- ✅ Aynı applicationId → yükseltme algılanır
+- ✅ Kaydedilmiş sahneler korunur
+- ✅ Tercihler korunur
+
+**Kurulum:** v3.6.0 üzerine doğrudan yükle.
+
+---
+
+### ⚠️ Bilinen Sınırlamalar
+
+- **PROVIDER:** Harici uygulama elle açık olmalı (`SIDEAPP_OPEN` v3.7'de)
+- **PROVIDER:** Runtime state, `RESTORE_SCENE` sonrası Arduino yeniden `PROVIDER_START` göndermeli
+- **cameracolor1:** Android 9+ için split-screen/yüzer pencere gerekir (kamera arka plan kısıtlaması)
+
+---
+
+
 ## [v3.6.0] — 2026-11
 
 **Ana odak:** Render kalitesi + yeni nesne ailesi + Bluetooth Gateway + TTS sayı okuma + **kritik timer render hatası düzeltmesi.**
@@ -851,4 +992,4 @@ Tüm sürümler **CC BY-NC 4.0** altındadır. Detaylar → [License](License)
 
 ---
 
-*Son güncelleme: 2026 — EasyOLED v3.6.0*
+*Son güncelleme: 2026 — EasyOLED v3.6.1*
