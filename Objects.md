@@ -3,7 +3,7 @@
 EasyOLED'de kullanılabilecek tüm görsel nesneler. Her nesne, 
 `CREATE` komutu ile eklenir ve kendine özel parametre setine sahiptir.
 
-**Sürüm:** 3.6.0
+**Sürüm:** 3.6.1
 
 ---
 
@@ -1537,16 +1537,18 @@ id: Benzersiz nesne kimliği
  alpha: Saydamlık (0.0-1.0)
  borderColor: Çerçeve rengi (TRANSPARENT=çerçeve yok)
  borderWidth: Çerçeve kalınlığı
- hitCount: Toplam dokunma bölgesi sayısı (0-10)
+ hitCount: Toplam dokunma bölgesi sayısı (0-20 — v3.6.1'de 10'dan 20'ye yükseltildi)
+ debugHits: 0/1 — Tasarımda hit alanlarını renkli çerçeveyle gösterir (v3.6.1)
  hit1_label: 1. bölge etiketi (seri porta gider, örn H1)
  hit1_x,hit1_y: 1. bölgenin SOL ÜST köşesi
  hit1_w,hit1_h: 1. bölgenin genişlik/yüksekliği
- ... (aynı pattern hit2, hit3, ..., hit10 için tekrarlanır)
+ ... (aynı pattern hit2, hit3, ..., hit20 için tekrarlanır)
 
 NOT: Her hit label, sol üst köşe (x,y) ve boyut (w,h) alır.
 NOT: Design programında piksel boyutu = hit boyutu yapın, pikseli butonun üzerine getirin → pikselin sol üst köşesi = hit sol üst köşesi.
 NOT: Dokununca HIT:id:label mesajı gönderilir. Boş alana dokunulursa mesaj gitmez.
 NOT: Resim FIT modda pencereye sığdırılır.
+NOT (v3.6.1): `debugHits=1` iken hit alanları renkli çerçeveyle gösterilir. SAVE_SCENE sırasında otomatik 0 olarak kaydedilir, RESTORE_SCENE'de 0 kabul edilir.
 
 ### Parametreler
 
@@ -1567,6 +1569,7 @@ NOT: Resim FIT modda pencereye sığdırılır.
 | 13 | `hitN_y` | `float` | 100 |
 | 14 | `hitN_w` | `float` | 40 |
 | 15 | `hitN_h` | `float` | 40 |
+| 16 | `debugHits` | `choice` (0 / 1) | 0 |
 
 ### Güncelleme Örnekleri
 
@@ -1574,7 +1577,27 @@ NOT: Resim FIT modda pencereye sığdırılır.
 SETSTATE,id,alpha,0.5
 SETSTATE,id,borderColor,#FF0000
 SETSTATE,id,borderWidth,2
+SETSTATE,id,debugHits,0
 ```
+
+### debugHits — Tasarım Yardımcısı (v3.6.1)
+
+Tasarım aşamasında hit alanlarını görmek için `debugHits=1` ver:
+
+```
+IMAGEMAP,10,50,50,400,300,map.png,1.0,TRANSPARENT,0,2,H1,10,10,100,80,H2,150,10,100,80,1
+```
+
+Hit alanları renkli çerçeveyle işaretlenir. Üretime alırken kapat:
+
+```
+SETSTATE,10,debugHits,0
+```
+
+> 💡 **Not:** SAVE_SCENE sırasında `debugHits` otomatik 0 olarak kaydedilir; RESTORE_SCENE'de 0 kabul edilir. Yanlışlıkla üretime sızma riski yoktur.
+
+> ⚠️ **hitCount sınırı (v3.6.1):** En fazla **20** hit alanı tanımlanabilir (önceden 10'du).
+
 
 ---
 
@@ -2170,4 +2193,4 @@ SETSTATE,id,alpha,0.5
 
 ---
 
-*Son güncelleme: 2026 — EasyOLED v3.6.0*
+*Son güncelleme: 2026 — EasyOLED v3.6.1*
