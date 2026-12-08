@@ -15,6 +15,7 @@ seçip okuyabilirsin.
 - [🎨 ICON — Çok Durumlu İkon](#-icon--çok-durumlu-i̇kon)
 - [⏱️ TIMER — Zamanlanmış Komutlar](#️-timer--zamanlanmış-komutlar)
 - [🌐 LINKS — HTTP Aracısı](#-links--http-aracısı)
+- [📡 PROVIDER — ContentProvider Köprüsü](#-provider--contentprovider-köprüsü)
 - [🚨 ALARM_MESSAGE — Sensör Alarmları](#-alarm_message--sensör-alarmları)
 - [🔊 VU Metre — Internal Visualizer](#-vu-metre--internal-visualizer)
 - [🎵 MediaPlayer + VU Entegrasyonu](#-mediaplayer--vu-entegrasyonu)
@@ -488,6 +489,220 @@ Arduino `LRESP` mesajını yakalayıp parse eder.
 
 ---
 
+## 📡 PROVIDER — ContentProvider Köprüsü
+
+**PROVIDER**, harici bir Android uygulamasının **ContentProvider**'ından periyodik veri okur ve Arduino'ya iletir. **LINKS**'in tersi yönde çalışır: LINKS telefon → internet → Arduino akışı sağlarken, PROVIDER başka bir uygulamanın veritabanından → Arduino akışı sağlar.
+
+### Ne Zaman Kullanılır?
+
+- Kamera/renk okuyucu gibi yan uygulamalardan veri almak (**cameracolor1**)
+- Başka bir Android uygulamasının sensör/veri deposunu okumak
+- Harici bir uygulamanın hesapladığı değerleri OLED panelde göstermek
+- İki Android uygulaması arasında **veri köprüsü** kurmak
+
+### LINKS ile PROVIDER Farkı
+
+| Özellik | LINKS | PROVIDER |
+|---------|-------|----------|
+| Veri kaynağı | HTTP/HTTPS URL | Başka uygulamanın ContentProvider'ı |
+| Tetikleme | Arduino `LINKS` komutu gönderir | Arduino `PROVIDER_START` başlatır, sonra otomatik akar |
+| Veri akışı | Tek seferlik istek → yanıt | Sürekli periyodik poll |
+| Timeout/recovery | Sadece tek istek | **Otomatik izleme** (`PROVIDER_TIMEOUT` / `PROVIDER_RECOVERED`) |
+| Veri formatı | Metin (body) | Kolon değerleri (structured) |
+| Tipik kullanım | Hava durumu, REST API | Kamera, sistem uygulamaları, sensör uygulamaları |
+
+### Temel Kullanım
+
+```
+PROVIDER_START,id,uri,intervalMs[,seqCol][,dataCol][,nameCol][,mode][,timeoutMs][,timeoutAlarm]
+```
+
+| Parametre | Açıklama |
+|-----------|----------|
+| `id` | Sağlayıcı kimliği (1–255). Yanıtlarda bu id döner. |
+| `uri` | ContentProvider URI'si. Virgül içermemeli (`%2C` kullanın). |
+| `intervalMs` | İstenen poll aralığı (ms). Sistem otomatik optimize eder. |
+| `seqCol` | Sequence kolon adı. Değişim tespiti için. |
+| `dataCol` | Asıl veri kolon adı (Arduino'ya gönderilir). |
+| `nameCol` | İsim/etiket kolon adı (opsiyonel). |
+| `mode` | `0=RAW` (her seq'te gönder), `1=DEDUP` (default, sadece değişince) |
+| `timeoutMs` | Belirtilen süre veri gelmezse `PROVIDER_TIMEOUT` gönder |
+| `timeoutAlarm` | `1`=timeout'ta `ALARM_MESSAGE` benzeri uyarı tetikle |
+
+### Otomatik Poll Optimizasyonu
+
+Sistem istenen aralığı **CPU/pil dengesi** için otomatik ayarlar:
+
+| İstenen (intervalMs) | Gerçek poll | Neden? |
+|----------------------|-------------|--------|
+| 900+ ms | /3 (1500 → 500ms) | Yavaş değişen veride gereksiz poll yok |
+| 400–900 ms | /2 (900 → 450ms) | Orta hız — dengeli |
+| <400 ms | /2 (min 100ms) | Hızlı veri, alt sınır 100ms |
+
+> 💡 **İpucu:** `intervalMs=1500` istesen bile gerçekte 500ms'de poll yapılır — yani **daha sık** güncelleme alırsın. Ama Arduino'ya gönderim `mode`'a bağlıdır (DEDUP modunda sadece değişince gider).
+
+### Mode — RAW vs DEDUP
+
+**RAW (mode=0):** Her yeni sequence değerinde Arduino'ya gönderir. Veri değişmese bile gönderim olur.
+
+```
+PROVIDER_START,1,content://.../color,1500,sequence,frame,,0
+```
+
+**DEDUP (mode=1, default):** Sadece veri **değiştiğinde** gönderir. Arduino tarafında gereksiz trafiği önler.
+
+```
+PROVIDER_START,1,content://.../color,1500,sequence,frame,,1
+```
+
+| Senaryo | Önerilen Mode |
+|---------|---------------|
+| Renk/sıcaklık gibi sürekli akan veri | **DEDUP** (default) |
+| Sayaç/durum değişimi izleme | **DEDUP** |
+| Her tick'i kaçırmadan işlemek isteyen | **RAW** |
+| Debug / simülasyon | **RAW** |
+
+> 💡 **İpucu:** Emin değilsen **DEDUP** kullan. Arduino tarafında veri işleme yükü önemli ölçüde azalır.
+
+### Örnek — cameracolor1
+
+Kamera görüntüsünden renk okuyan yan uygulama. OLED panelin arka planını kameradaki renge göre değiştirmek için:
+
+```
+PROVIDER_START,1,content://com.mikrobotik.cameracolor1.colorprovider/color,1500,sequence,frame,,1,15000,0
+```
+
+**Parametreler:**
+- `id=1` → sağlayıcı kimliği
+- `uri` → cameracolor1'in ContentProvider'ı
+- `intervalMs=1500` → istenen poll (sistem ~500ms'ye optimize eder)
+- `seqCol=sequence` → sequence kolon adı
+- `dataCol=frame` → renk verisi (hex olarak)
+- `mode=1` → DEDUP (sadece renk değişince gönder)
+- `timeoutMs=15000` → 15 saniye veri gelmezse timeout
+- `timeoutAlarm=0` → timeout'ta alarm gösterme
+
+**Arduino'ya dönen:**
+```
+ACK_OK:PROVIDER_START:1:500
+PROVIDER_DATA:1,#FF8800
+PROVIDER_DATA:1,#FFCC00       (değişince)
+PROVIDER_DATA:1,#00CCFF
+```
+
+**Arduino kodu (örnek):**
+```cpp
+void handleProviderData(String msg) {
+  if (msg.startsWith("PROVIDER_DATA:1,")) {
+    String colorHex = msg.substring(16);  // "#FF8800"
+    // BG_COLOR komutu ile arka planı değiştir
+    Serial.println("BG_COLOR," + colorHex + ",1.0");
+  }
+}
+```
+
+> 💡 **Not:** cameracolor1'i Android 9+ cihazlarda kullanırken **split-screen** veya **yüzer pencere** modunda açmalısın — kamera arka plan kısıtlaması nedeniyle.
+
+### Timeout & Recovery
+
+`timeoutMs > 0` verildiğinde sistem veri akışını **izler**:
+
+| Durum | Arduino'ya Dönen |
+|-------|------------------|
+| Veri normal akıyor | `PROVIDER_DATA:id,frame[,name]` |
+| Belirtilen süre veri yok | `PROVIDER_TIMEOUT:id` (tek sefer) |
+| Veri geri geldi | `PROVIDER_RECOVERED:id` (tek sefer) |
+
+**Örnek akış:**
+```
+PROVIDER_DATA:1,#FF8800
+PROVIDER_DATA:1,#FFCC00
+… (15 sn veri yok)
+PROVIDER_TIMEOUT:1
+… (veri geri geldi)
+PROVIDER_RECOVERED:1
+PROVIDER_DATA:1,#00CCFF
+```
+
+> ⚠️ `PROVIDER_TIMEOUT` ve `PROVIDER_RECOVERED` **tek sefer** gönderilir — her poll'da tekrar etmez. Arduino tarafında state machine kurabilirsin.
+
+### Durdurma
+
+```
+PROVIDER_STOP,id     → Belirli provider'ı durdur
+PROVIDER_STOP        → Tüm provider'ları durdur
+```
+
+**Yanıt:** `ACK_OK:PROVIDER_STOP:id` veya `ACK_OK:PROVIDER_STOP:ALL`
+
+> 💡 Durdurulduktan sonra aynı `id` ile tekrar `PROVIDER_START` çağrılabilir.
+
+### Durum Sorgulama
+
+```
+PROVIDER_STATUS
+```
+
+**Yanıt:**
+```
+PROVIDER_STATUS:1:RUNNING:uri=content://...:lastSeq=42:lastMs=1200
+PROVIDER_STATUS:2:TIMEOUT:uri=content://...:lastSeq=18:lastMs=18000
+PROVIDER_STATUS:DONE
+```
+
+| Durum | Anlamı |
+|-------|--------|
+| `RUNNING` | Veri akışı sağlıklı |
+| `TIMEOUT` | `timeoutMs` aşıldı, veri gelmiyor |
+| `STOPPED` | Manuel durduruldu |
+
+### Başlatma Yanıtı — pollMs
+
+`ACK_OK:PROVIDER_START:id:pollMs` yanıtındaki `pollMs` **gerçek** poll aralığıdır (otomatik optimizasyondan sonra):
+
+```
+→ PROVIDER_START,1,content://...,1500,...
+← ACK_OK:PROVIDER_START:1:500      (1500ms istenmişti, 500ms'ye optimize edildi)
+```
+
+Arduino bu değeri kullanarak kendi timer'larını kalibre edebilir.
+
+### Sınırlamalar
+
+- ⚠️ **Harici uygulama elle açık olmalı** — PROVIDER arka planda çalışan uygulamayı **başlatmaz**. (`SIDEAPP_OPEN` komutu v3.7'de planlanıyor.)
+- ⚠️ **RESTORE_SCENE sonrası** PROVIDER runtime state sıfırlanır — Arduino yeniden `PROVIDER_START` göndermelidir.
+- ⚠️ **Aynı URI'ye birden fazla provider** bağlanabilir (farklı id'lerle) ama önerilmez — gereksiz poll trafiği.
+- ⚠️ **İzinler:** Harici uygulama `android:exported="true"` ve `android:grantUriPermissions="true"` olmalı.
+- ⚠️ **Android 9+ kamera kısıtlaması:** cameracolor1 gibi kamera kullanan uygulamalar için split-screen gerekebilir.
+
+### En İyi Pratikler
+
+| Pratik | Neden? |
+|--------|--------|
+| `mode=1` (DEDUP) kullan | Arduino tarafında gereksiz işlem yok |
+| `timeoutMs` ver | Veri kaynağı çökerse haberin olur |
+| `timeoutAlarm=1` (kritik projede) | Kullanıcıya görsel uyarı |
+| `intervalMs` gerçekçi tut | 100ms altı sistem kısıtı |
+| `PROVIDER_STATUS` ile periyodik kontrol | Uzun süreli projelerde sağlık izleme |
+| Harici uygulamayı otomatik başlatma | `SIDEAPP_OPEN` v3.7'de |
+
+### Kullanım Senaryoları
+
+| Senaryo | Komut |
+|---------|-------|
+| Kamera rengi → OLED arka plan | `PROVIDER_START,1,content://.../color,1500,sequence,frame,,1,15000,0` |
+| Harici sensör uygulaması | `PROVIDER_START,2,content://.../sensor,500,seq,value,,1,10000,0` |
+| Sayaç/durum takibi | `PROVIDER_START,3,content://.../counter,2000,seq,count,,1` |
+| Debug (her tick gönder) | `PROVIDER_START,4,content://.../debug,1000,seq,data,,0` |
+
+### İlgili Sayfalar
+
+- [Controls → PROVIDER_START/STOP/STATUS](Controls#provider_start) — Komut referansı
+- [Events → PROVIDER Event'leri](Events#16-provider-eventleri-v361) — Arduino'ya dönen mesajlar
+- [cameracolor1 v1.0.0](https://github.com/Easyoled/easyoled/releases/tag/sideapp-cameracolor1-v1.0.0) — Örnek yan uygulama
+
+---
+
 ## 🚨 ALARM_MESSAGE — Sensör Alarmları
 
 **ALARM_MESSAGE**, özel bir **alarm penceresi** açar. Sensör değeri
@@ -546,10 +761,12 @@ MSG_CLICK:99:Vazgec     → Sağ buton
 
 `timeout > 0` verilirse:
 - Belirtilen ms sonra pencere **otomatik kapanır**
-- Sayfa arka planı **siyaha** döner (kırmızıdan)
+- Sayfa arka planı **orijinal rengine** döner
 - Arduino'ya `MSG_TIMEOUT:99` mesajı gider
 
 `timeout=0` → kullanıcı elle kapatana kadar durur.
+
+> 🐛 **v3.6.1 düzeltmesi:** Önceden alarm dismiss edildiğinde sayfa arka planı her zaman **siyaha** resetleniyordu. Artık alarm öncesi arka plan rengi hatırlanıp geri yükleniyor.
 
 ### Kullanım Senaryoları
 
@@ -1391,4 +1608,4 @@ bozuk karakter varsa font değiştir.
 
 ---
 
-*Son güncelleme: 2026-10-17*
+*Son güncelleme: 2026-12 — EasyOLED v3.6.1*
