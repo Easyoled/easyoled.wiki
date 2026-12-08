@@ -7,6 +7,8 @@
 - 📡 **Telefon sensörleri** — 9 tür (ışık, ivme, jiroskop, manyetik, yakınlık, adım, basınç, batarya, GPS)
 - 🎵 **MediaStore müzik** + **modüler MP_* kontrolü**
 - 📶 **WiFi kontrolü** + **LINKS** HTTP aracısı
+- 🔊 **BEEP** — buzzer yerine telefon hoparlörü
+- 📡 **PROVIDER köprüsü** — harici uygulamalardan ContentProvider verisi
 - 💾 **SAVE_SCENE** — JSON ile tasarım kaydı, SAF uyumlu (Android 10+)
 - 🗣️ **TTS** — Türkçe/İngilizce sayı okuma + dil desteği
 - 🔐 **Parmak izi** doğrulama (BiometricPrompt)
@@ -14,65 +16,38 @@
 
 ---
 
-## 📌 Mevcut Sürüm: **v3.6.0**
+## 📌 Mevcut Sürüm: **v3.6.1**
 
-[**⬇️ En Son Sürümü İndir (EASYOLED_3_6_0.apk)**](https://github.com/Easyoled/easyoled/releases/latest)
+[**⬇️ En Son Sürümü İndir (EASYOLED_3_6_1.apk)**](https://github.com/Easyoled/easyoled/releases/latest)
 
 - **Gereksinim:** Android 6.0 (Marshmallow) ve üzeri
-- **Yükseltme:** v3.5.x üzerine doğrudan kurulabilir — kaydedilmiş sahneler ve tercihler korunur
+- **Yükseltme:** v3.6.0 üzerine doğrudan kurulabilir — kaydedilmiş sahneler ve tercihler korunur
 
-### 🆕 v3.6.0'da Ne Yeni? (Özet)
+### 🆕 v3.6.1'de Ne Yeni? (Özet)
 
-**🐛 KRİTİK HATA DÜZELTMESİ**
+**✨ Yeni Özellikler**
 
-- ✅ **Timer'lı nesnelerin ListBox ailesini bozması** kökünden giderildi. ScrollText / DCLOCK / GIF eklendiğinde `LISTBOX`, `LISTBOXR` ve `COMBOBOX` metinleri sağdan kırpılıyordu — artık hiçbir koşulda bozulmuyor.
+- 🔊 **BEEP komutu** — Buzzer yerine telefon hoparlörü (`BEEP`, `BEEP,3`, `BEEP,3,1500`, `BEEP,3,1500,80`, `BEEP_STOP`)
+- 📡 **PROVIDER köprüsü** — Harici uygulamalardan ContentProvider verisi okur, Arduino'ya iletir (`PROVIDER_START`, `PROVIDER_STOP`, `PROVIDER_STATUS`)
+- 🎨 **IMAGEMAP** `debugHits` parametresi — Tasarımda hit alanlarını renkli çerçeveyle gösterir
+- 🎯 **IMAGEMAP** `hitCount` sınırı **10 → 20**
 
-**✨ Yeni Nesneler**
+**🐛 Kritik Düzeltmeler**
 
-- 📋 **LISTBOXR** — İkonlu + alt başlıklı + aksiyonlu zengin liste
-- 🎯 **NEEDLE** — Kadran üstünde dönen ibre (smooth + auto-rotate)
-- 🌊 **LIQUID** — Dalgalı sıvı seviye göstergesi (3 şekil: rect / circle / flask)
-- 🔲 **MATRIX** — LED dot-matrix panel (3 ayrı komut: `MATRIX_SETUP`, `MATRIX_TEXT`, `MATRIX_STRING`)
+- ✅ **TEXT `inputType`** — int/float modunda artık `decimalPlaces` uyumlu
+- ✅ **ALARM_MESSAGE** — dismiss sonrası arka plan orijinal renge dönüyor
+- ✅ **IMAGE `isCircular`** — SETSTATE sonrası yuvarlak resim korunuyor
+- ✅ **ImageMapObj SETSTATE** — `hits` listesi ve `debugHits` korunuyor
 
-**🆕 Yeni Komutlar**
+📖 Detaylar: [Changelog → v3.6.1](Changelog#v361)
 
-- 🔐 **Parmak izi:** `FP_VERIFY`, `FP_STATUS`, `FP_CANCEL` (BiometricPrompt)
-- 📡 **Bluetooth Gateway:** `BL_READ_ALL`, `BL_READ`, `BL_SEND`, `BL_TIMER`, `BL_LIST`, `BL_STATUS`
-- ⏰ **Sistem:** `GET_TIME` (RTC), `BT_STATUS`, `BT_SEND`
-- 🌤️ **Weather:** `WEATHER_STOP` (periyodik çekimi durdur)
-- 🎚️ **VU:** `VU_GAIN` (hassasiyet kontrolü)
+---
 
-**🔧 Nesne İyileştirmeleri**
+## 📱 Yan Uygulamalar
 
-- 📏 **LINE** — `pivotRatio` + `autoRotate` + `rotateSpeed` + `rotateDirection`
-- 🖼️ **IMAGE** — `autoRotate` desteği
-- 📊 **RULER** — Gradient + `warningVal`
-- 🎯 **PROGRESS / GAUGE** — `criticalVal` + `criticalColor` + gradient
-- 🔘 **SWITCH** — `imgOn` / `imgOff` görselli mod
-- ⚙️ **ENCODER** — `borderColor`, `tickColor`, `centerDotColor` ince ayar
-- 📋 **LISTBOX** — `rowSpacing`, `showBorder`, `cornerRadius`
-- 📝 **TEXT** — `\n` çok satırlı metin auto-box (kutu gerçek yüksekliğe göre)
+EasyOLED ile birlikte çalışan yardımcı uygulamalar.
 
-**🎨 Render Düzeltmeleri**
-
-- ⏰ **DCLOCK** — Font-farkında dirty rect (saniye/dakika/saat hepsi tazelenir)
-- 🌡️ **THERM** — Bulb render artıkları giderildi
-- 📋 **LISTBOXR** — Sabit ikon slotu (tüm satırlar aynı hizada)
-- 🎞️ **ScrollText** — Stale render engellendi (timer sayfa değişiminde temiz)
-
-**🗣️ TTS İyileştirmeleri**
-
-- 🔢 **Sayı okuma:** "192" → "yüz doksan iki" (önceden "bir dokuz iki")
-- 🌐 **Dil-farkında şablonlar:** TR/EN menü seçimine otomatik uyum
-- ⏰ **Saat okuma:** "15:17" → "on beş on yedi"
-
-**📚 Dokümantasyon**
-
-- 📖 **`COMMANDS.md`** — Tam komut referansı (GitHub'da)
-- 📋 **`commands.json`** — Design programı için güncellendi
-- 🎬 **`komut_anlat111.csv`** — Simülatör demo verisi hazır
-
-📖 Detaylar: [Changelog → v3.6.0](Changelog#v360)
+- **[cameracolor1 v1.0.0](https://github.com/Easyoled/easyoled/releases/tag/sideapp-cameracolor1-v1.0.0)** — Kamera görüntüsünden renk okur, ContentProvider üzerinden EasyOLED'e aktarır. **Minimum EasyOLED v3.6.1** gerekir.
 
 ---
 
@@ -83,7 +58,7 @@
 - [Quick Start](Quick-Start) — 5 dakikada ilk panel
 - [Python Setup](Python_Setup) — Python araçları kurulumu (simülatör)
 - [Objects](Objects) — 40+ nesnenin tüm parametreleri
-- [Controls](Controls) — UPDATE, SETSTATE, LINK, TIMER, LINKS, MP_*, SENSOR_*, FP_*, BL_*
+- [Controls](Controls) — UPDATE, SETSTATE, LINK, TIMER, LINKS, MP_*, SENSOR_*, FP_*, BL_*, **BEEP**, **PROVIDER**
 - [Events](Events) — Arduino'ya gönderilen tüm mesajlar
 - [Special Characters](Special-Characters) — Türkçe, emoji, sembol kodlama, `\n` çok satırlı
 - [Advanced Features](Advanced-Features) — GROUP, ICON, LINK, TIMER detaylı
@@ -100,7 +75,7 @@
 
 **1. APK'yı indir ve kur**
 
-[EASYOLED_3_6_0.apk](https://github.com/Easyoled/easyoled/releases/latest)
+[EASYOLED_3_6_1.apk](https://github.com/Easyoled/easyoled/releases/latest)
 
 **2. İzin ver**
 - Bluetooth (veya USB)
@@ -112,6 +87,7 @@
 
 Uygulama ilk açılışta `oledresim/` klasörünü seçmeni ister. Alt klasörler:
 
+
 ```
 oledresim/
 ├── images/       → resimler, GIF'ler, bg
@@ -121,6 +97,7 @@ oledresim/
 ├── radio.txt     → FM radyo paket/activity
 └── scene_*.json  → kaydedilmiş sahneler
 ```
+
 
 **4. Design programından panel hazırla**
 
@@ -162,7 +139,8 @@ Benzer şekilde çalışan **EASYLCD_MOBILE** projesi, HD44780 uyumlu **4x20 (4 
 
 | Sürüm | Öne Çıkanlar |
 |-------|--------------|
-| **v3.6.0** ⭐ | LISTBOXR, NEEDLE, LIQUID, MATRIX, Parmak izi, Bluetooth Gateway, TTS sayı okuma, timer pollution fix |
+| **v3.6.1** ⭐ | BEEP komutu, PROVIDER köprüsü, IMAGEMAP debugHits + hitCount 20, TEXT/ALARM/IMAGE/ImageMap fix'leri, cameracolor1 yan uygulama |
+| **v3.6.0** | LISTBOXR, NEEDLE, LIQUID, MATRIX, Parmak izi, Bluetooth Gateway, TTS sayı okuma, timer pollution fix |
 | **v3.5.1** | USB-OTG, telefon sensörleri, MP_* kontrolü, MediaStore, image dairesel mod, GIF hız, SAF-aware |
 | **v3.5.0** | İlk kapsamlı sürüm — LINKS HTTP, Weather, VU metre |
 | **v3.0.x** | Nesne genişlemeleri, sahne yönetimi |
@@ -181,4 +159,4 @@ Detaylı geçmiş → [Changelog](Changelog)
 
 > ℹ️ **Not:** Projeyle ilgili tüm yazılım güncellemelerine ve hata bildirimlerine [GitHub Releases](https://github.com/Easyoled/easyoled/releases/latest) sayfasından ulaşabilirsiniz.
 
-*Son güncelleme: 2026 — EasyOLED v3.6.0*
+*Son güncelleme: 2026 — EasyOLED v3.6.1*
