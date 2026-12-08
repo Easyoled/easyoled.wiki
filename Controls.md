@@ -2,7 +2,7 @@
 
 Nesne oluşturma dışındaki tüm komutlar. Bunlar Arduino tarafından gönderilir ve uygulama tarafından işlenir.
 
-**Sürüm:** 3.6.0
+**Sürüm:** 3.6.1
 
 ---
 
@@ -68,7 +68,66 @@ Nesne oluşturma dışındaki tüm komutlar. Bunlar Arduino tarafından gönderi
 **Menü**
 - [HIDE_MENU](#hide-menu) · [SHOW_MENU](#show-menu)
 
+**Bip / Ses**
+- [BEEP](#beep) · [BEEP_STOP](#beep_stop)
+
+**ContentProvider Köprüsü**
+- [PROVIDER_START](#provider_start) · [PROVIDER_STOP](#provider_stop) · [PROVIDER_STATUS](#provider_status)
+
 ---
+
+## BEEP
+
+Telefon hoparlöründen sinüs dalgası ile ton üretir. Arduino'da buzzer modülüne gerek yoktur.
+
+```
+BEEP
+BEEP,durationSec
+BEEP,durationSec,freqHz
+BEEP,durationSec,freqHz,volumePct
+```
+
+| Parametre | Aralık | Varsayılan | Açıklama |
+|-----------|--------|------------|----------|
+| `durationSec` | 0.05 – 30 | 0.1 | Süre (saniye) |
+| `freqHz` | 100 – 8000 | 1000 | Frekans (Hz) |
+| `volumePct` | 0 – 100 | 100 | Ses yüzdesi |
+
+**Örnekler:**
+```
+BEEP                        → 100ms kısa bip
+BEEP,3                      → 3 saniye bip
+BEEP,3,1500                 → 3s, 1500 Hz (daha tiz)
+BEEP,3,1500,80              → 3s, 1500 Hz, %80 ses
+```
+
+**Yanıt:** `ACK_OK:BEEP`
+
+> ⚠️ Aynı anda yalnızca bir bip çalar. Yeni `BEEP` gelirse önceki kesilir.
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `durationSec` | `float` | 0.1 |
+| 2 | `freqHz` | `int` | 1000 |
+| 3 | `volumePct` | `int` | 100 |
+
+---
+
+## BEEP_STOP
+
+Aktif bip'i durdurur.
+
+```
+BEEP_STOP
+```
+
+**Yanıt:** `ACK_OK:BEEP_STOP`
+
+---
+
+
 
 ## UPDATE
 
@@ -646,6 +705,88 @@ SET_WEATHER_API,apiKey
 
 ```
 WEATHER_STOP
+```
+
+---
+
+## PROVIDER_START
+
+Harici bir uygulamanın **ContentProvider**'ından periyodik veri okur ve Arduino'ya iletir.
+
+```
+PROVIDER_START,id,uri,intervalMs[,seqCol][,dataCol][,nameCol][,mode][,timeoutMs][,timeoutAlarm]
+```
+
+| Parametre | Açıklama |
+|-----------|----------|
+| `id` | Sağlayıcı kimliği (1–255) |
+| `uri` | ContentProvider URI'si (virgül içermemeli) |
+| `intervalMs` | İstenen poll aralığı (ms) |
+| `seqCol` | Sequence kolon adı (değişim tespiti için) |
+| `dataCol` | Veri kolon adı |
+| `nameCol` | İsim kolon adı (opsiyonel) |
+| `mode` | `0=RAW` (her seq'te gönder), `1=DEDUP` (default, sadece değişince) |
+| `timeoutMs` | Veri gelmezse timeout (ms) |
+| `timeoutAlarm` | `1`=timeout'ta alarm gönder |
+
+**Otomatik poll aralığı:**
+- 900+ ms → /3 (1500 → 500ms)
+- 400–900 ms → /2 (900 → 450ms)
+- <400 ms → /2 (min 100ms)
+
+**Örnek — cameracolor1:**
+```
+PROVIDER_START,1,content://com.mikrobotik.cameracolor1.colorprovider/color,1500,sequence,frame,,1,15000,0
+```
+
+**Yanıt:** `ACK_OK:PROVIDER_START:id:pollMs`
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 1 |
+| 2 | `uri` | `str` | content:// |
+| 3 | `intervalMs` | `int` | 1000 |
+| 4 | `seqCol` | `str` | (boş) |
+| 5 | `dataCol` | `str` | (boş) |
+| 6 | `nameCol` | `str` | (boş) |
+| 7 | `mode` | `choice` (0 / 1) | 1 |
+| 8 | `timeoutMs` | `int` | 0 |
+| 9 | `timeoutAlarm` | `choice` (0 / 1) | 0 |
+
+---
+
+## PROVIDER_STOP
+
+```
+PROVIDER_STOP,id     → Belirli provider'ı durdur
+PROVIDER_STOP        → Tüm provider'ları durdur
+```
+
+**Yanıt:** `ACK_OK:PROVIDER_STOP:id` veya `ACK_OK:PROVIDER_STOP:ALL`
+
+### Parametreler
+
+| # | İsim | Tip | Varsayılan |
+|---|------|-----|------------|
+| 1 | `id` | `int` | 0 *(opsiyonel — yoksa tümü durur)* |
+
+---
+
+## PROVIDER_STATUS
+
+Aktif provider'ların durumunu raporlar.
+
+```
+PROVIDER_STATUS
+```
+
+**Yanıt:**
+```
+PROVIDER_STATUS:id:RUNNING:uri=...:lastSeq=N:lastMs=...
+PROVIDER_STATUS:id:TIMEOUT:...
+PROVIDER_STATUS:DONE
 ```
 
 ---
@@ -1534,4 +1675,4 @@ SHOW_MENU
 
 ---
 
-*Son güncelleme: 2026 — EasyOLED v3.6.0*
+*Son güncelleme: 2026 — EasyOLED v3.6.1*
