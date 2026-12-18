@@ -637,8 +637,7 @@ Android Telefon
 > - `usb_otg_harici_4.jpg` — OTG adaptör iç PCB (üst)
 > - `usb_otg_harici_5.jpg` — OTG adaptör iç PCB (alt, R1/C1)
 > - `usb_otg_harici_6.jpg` — Perfboard bağlantı detayı
-![Perfboard üstten görünüm](https://github.com/Easyoled/easyoled/blob/main/Docs/images/easyoled/usb_otg_harici_1.jpg?raw=true
-)
+<img src="https://github.com/Easyoled/easyoled/blob/main/Docs/images/easyoled/usb_otg_harici_1.jpg?raw=true" width="300" alt="Perfboard üstten görünüm">
 
 ### Telefon Uyumluluğu ve OTG Davranışı (Saha Notu)
 
