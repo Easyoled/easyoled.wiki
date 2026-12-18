@@ -21,7 +21,7 @@ sonra ilk adımdan itibaren tüm kritik adımları kapsar:
 | Gereksinim | Açıklama |
 |-----------|----------|
 | **Telefon** | Android 6.0 (Marshmallow) ve üzeri |
-| **EasyOLED APK** | [En son sürüm](https://github.com/Easyoled/easyoled/releases/latest) (~19 MB) |
+| **EasyOLED APK** | [En son sürüm](https://github.com/Easyoled/easyoled/releases/latest) (~22 MB) |
 | **Bağlantı** | HC-05/HC-06 Bluetooth modülü **veya** FT232RL USB-OTG adaptörü |
 | **Arduino** | Uno, Nano, Mega, ESP32, ESP8266 vb. (opsiyonel — Design ile gerekmez) |
 | **Kablolama** | Jumper kablo, direnç (5V Arduino + HC-05 için), breadboard |
@@ -46,7 +46,7 @@ Sonra EasyOLED'i aç → **Depolama iznini ver** → açılan klasör seçicide
 
 Uygulama klasörün içine otomatik olarak şu alt klasörleri oluşturur:
 
-```
+```text
 oledresim/
 ├── images/      → Resim, GIF, arka plan resimleri
 ├── icons/       → ICON nesnesi resimleri
@@ -70,7 +70,7 @@ EasyOLED iki farklı bağlantı yöntemini destekler. **İkisini aynı anda kull
 
 ### Kablolama (Arduino Uno / 5V)
 
-```
+```text
 HC-05          Arduino Uno
 ──────         ────────────
 VCC     →      5V
@@ -84,7 +84,7 @@ RXD     →      D11  (SoftwareSerial TX)  ⚠️ aşağıya bak
 > **5V** gönderir → doğrudan bağlarsan HC-05 zamanla bozulur.
 >
 > **Basit çözüm:** RXD hattına **1 kΩ + 2 kΩ gerilim bölücü** koy:
-> ```
+> ```text
 > Arduino D11 ──[1kΩ]──┬── HC-05 RXD
 >                      │
 >                    [2kΩ]
@@ -100,7 +100,7 @@ RXD     →      D11  (SoftwareSerial TX)  ⚠️ aşağıya bak
 
 ### Kablolama (ESP32 / ESP8266 — 3.3V)
 
-```
+```text
 HC-05          ESP32
 ──────         ─────
 VCC     →      3V3
@@ -162,9 +162,13 @@ void loop() {
 
 ## 🔌 Adım 2B — FT232RL USB-OTG Bağlantısı
 
+> 📌 **Harici 5V besleme (opsiyonel):** Telefon OTG akımı FT232RL + Arduino için yetmiyorsa (ör. batarya hızlı düşüyor, bağlantı kopuyor), FT232RL tarafını harici 5V ile besleyebilirsin. Detaylı devre şeması ve test edilmiş kurulum → [Installation → USB-OTG + Harici 5V Besleme](Installation#-usb-otg--harici-5v-besleme-ft232rl--ch340--cp2102)
+
+> ℹ️ **Huawei OTG notu:** Bazı Huawei modelleri (ör. P30 Lite) OTG adaptörü takıldığı anda host moduna geçip OTG VBUS'tan 5V vermeye başlar. Harici 5V + izole VBUS kurulumunda bu davranış FT232RL + Arduino'yu etkilemez (kesintisiz çalışır). Detay → [Installation](Installation#telefon-uyumluluğu-ve-otg-davranışı-saha-notu)
+
 ### Kablolama (Arduino Uno / 5V)
 
-```
+```text
 FT232RL        Arduino Uno
 ───────        ────────────
 VCC     →      5V
@@ -181,7 +185,7 @@ RXD     →      D1 (Arduino TX)
 
 ### Kablolama (ESP32 / ESP8266 — 3.3V)
 
-```
+```text
 FT232RL        ESP32
 ───────        ─────
 VCC     →      3V3
@@ -269,6 +273,11 @@ bt.println("UPDATE,5,45");
 // Bekle ve güncelle (loop içinde)
 delay(1000);
 bt.println("UPDATE,5,72");
+
+// v3.6.1 — BEEP komutu testi (buzzer yerine telefon hoparlörü)
+bt.println("BEEP,1,1500,80");   // 1 sn, 1500 Hz, %80 ses
+delay(1500);
+bt.println("BEEP_STOP");
 ```
 
 ### Beklenen Davranış
@@ -280,12 +289,13 @@ bt.println("UPDATE,5,72");
 | `BTN,10,...` | "Kapat" butonu — tıklayınca `BTN_CLICK:0,10,Kapat` gelir |
 | `SLIDER,15,...` | Kaydırıcı — kaydırınca `SLIDER_CHANGE:15,<değer>` gelir |
 | `UPDATE,5,72` | Gauge değeri 45 → 72'ye hareket eder |
+| `BEEP,1,1500,80` | Telefon hoparlöründen 1 saniyelik 1500 Hz ton çalar |
 
 ### Telefondan Arduino'ya Ne Gönderilir?
 
 Butona veya slider'a dokunduğunda Arduino'ya şu mesajlar gelir:
 
-```
+```text
 BTN_CLICK:0,10,Kapat           ← Butona tıklandı
 SLIDER_CHANGE:15:180           ← Slider kaydırıldı
 POT_CHANGE:3:75                ← Potansiyometre çevrildi
@@ -321,7 +331,7 @@ programı PC üzerinde çalışır ve Bluetooth üzerinden **Arduino gibi davran
 
 EasyOLED Design penceresinde bir **komut satırı** ve **butonlar** bulunur:
 
-```
+```text
 TEXT,1,Merhaba,50,100,32
 ```
 
@@ -383,6 +393,8 @@ gönderirsen**:
 | `PAGE,N` | Sayfaya geç (0-9) |
 | `MP_PLAY,id` | MediaPlayer çal |
 | `SENSOR_START,light,500` | Işık sensörünü başlat |
+| `BEEP,durationSec,freqHz,volumePct` | Telefon hoparlöründen bip (v3.6.1) |
+| `PROVIDER_START,id,uri,intervalMs,...` | ContentProvider köprüsü başlat (v3.6.1) |
 
 Tam liste → [Objects](Objects) · [Controls](Controls)
 
@@ -395,6 +407,7 @@ Tam liste → [Objects](Objects) · [Controls](Controls)
 | Tüm nesnelerin parametreleri | [Objects](Objects) |
 | Komut referansı | [Controls](Controls) |
 | Arduino'ya giden mesajlar | [Events](Events) |
+| USB-OTG harici 5V besleme | [Installation → USB-OTG + Harici 5V](Installation#-usb-otg--harici-5v-besleme-ft232rl--ch340--cp2102) |
 | Sensörler ve GPS | [Controls — SENSOR_START](Controls#sensor_start) |
 | MediaPlayer kontrolü | [Controls — MP_PLAY](Controls#mp_play) |
 | Örnek projeler | [Examples](Examples) |
@@ -407,9 +420,10 @@ Tam liste → [Objects](Objects) · [Controls](Controls)
 
 - **Bağlantı kurulmuyor** → [Troubleshooting](Troubleshooting)
 - **Klasör seçimi yanlış** → [Installation — Sık Yapılan Hata](Installation#-sık-yapılan-hata)
+- **USB-OTG akım yetmiyor** → [Installation → USB-OTG + Harici 5V](Installation#-usb-otg--harici-5v-besleme-ft232rl--ch340--cp2102)
 - **Komut çalışmıyor** → [FAQ — Hata Ayıklama](FAQ#-hata-ayıklama)
 - **Issue aç** → [GitHub Issues](https://github.com/Easyoled/easyoled/issues)
 
 ---
 
-*Son güncelleme: 2026-10-17*
+*Son güncelleme: 2026 — EasyOLED v3.6.1*
