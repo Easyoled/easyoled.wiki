@@ -4,7 +4,7 @@ EasyOLED, Android 6.0 (API 23) ve üzeri tüm cihazlarda çalışır. Bu sayfa
 kurulumun her adımını, izin açıklamalarını ve ilk çalıştırma akışını
 kapsar.
 
-**Mevcut sürüm:** **v3.6.0**
+**Mevcut sürüm:** **v3.6.1**
 
 ---
 
@@ -35,11 +35,11 @@ kapsar.
 En son sürümü [GitHub Releases](https://github.com/Easyoled/easyoled/releases)
 sayfasından indir. Sayfada en üstte yer alan sürüm her zaman günceldir.
 
-- **`EASYOLED_3_6_0.apk`** → telefona doğrudan kurulur
+- **`EASYOLED_3_6_1.apk`** → telefona doğrudan kurulur
 - Dosya boyutu: ~22 MB
-- **Uygulama adı (launcher'da):** **EasyOLED 3.6.0**
+- **Uygulama adı (launcher'da):** **EasyOLED 3.6.1**
 
-> 💡 **Yükseltme:** v3.5.x kuruluysa **doğrudan üzerine yükle**. Android
+> 💡 **Yükseltme:** v3.5.x veya v3.6.0 kuruluysa **doğrudan üzerine yükle**. Android
 > "Güncelle" der. Kaydedilmiş sahneler, tercihler, radyo/müzik ayarları
 > korunur.
 
@@ -75,9 +75,9 @@ sayfasından indir. Sayfada en üstte yer alan sürüm her zaman günceldir.
 EasyOLED ilk açılışta çeşitli izinler ister. Her bir iznin **ne için**
 kullanıldığı aşağıda açıklanmıştır.
 
-> ✅ **v3.6.0'da yeni runtime izin eklenmedi.** v3.5'teki tüm izinler
-> aynen geçerli. `LISTBOXR`, `NEEDLE`, `LIQUID`, `MATRIX`, `FP_VERIFY`,
-> `BL_*` gibi yeni özellikler **mevcut izinleri** kullanır.
+> ✅ **v3.6.1'de yeni runtime izin eklenmedi.** v3.6.0'daki tüm izinler
+> aynen geçerli. `BEEP`, `PROVIDER_*`, `IMAGEMAP debugHits` gibi yeni
+> özellikler **mevcut izinleri** kullanır.
 
 ### 📁 Depolama Erişimi
 
@@ -115,6 +115,8 @@ zorunludur. **Konum izni istemez** (Android 12+).
 USB-OTG ile kablolu bağlantı kullanacaksan (FT232RL / CH340 / CP2102),
 ilk bağlantıda Android cihazı tanıman için **USB izni** dialogu açar.
 **"İzin ver"** dedikten sonra bir daha sormaz.
+
+> 📌 **Harici 5V besleme gerekiyorsa** (telefon OTG akımı FT232RL + Arduino için yetmiyorsa) → aşağıdaki [USB-OTG + Harici 5V Besleme](#-usb-otg--harici-5v-besleme-ft232rl--ch340--cp2102) bölümüne bakın.
 
 > 💡 **Bluetooth kapalıysa ne olur?** Menüden **Bluetooth Bağlantısı**'na
 > bastığında Bluetooth kapalıysa, uygulama sana **"Bluetooth'u açmak ister
@@ -268,7 +270,7 @@ Doğru seçtiysen:
 Seçici kapanır → EasyOLED ana ekranı açılır → klasörün içi otomatik
 oluşturulur:
 
-```
+```text
 oledresim/
 ├── images/
 ├── icons/
@@ -305,7 +307,7 @@ hatırlanır. Klasörü değiştirmek istersen:
 Seçtiğin klasörün içinde uygulama şu alt klasörleri **otomatik**
 oluşturur:
 
-```
+```text
 oledresim/
 ├── images/                → Resimler, GIF'ler, arka plan resimleri
 ├── icons/                 → Çok durumlu ikonlar (ICON nesnesi)
@@ -346,7 +348,7 @@ EasyOLED'de görsel kullanan **tüm nesneler** bu klasörden okur. Desteklenen f
 | `.gif` | GIF_LOAD (animasyonlu) |
 
 **Örnek dosya adları:**
-```
+```text
 images/
 ├── araba.png         → IMAGEMAP için dokunma haritası
 ├── kadran.png        → IMAGE (NEEDLE ile birlikte gauge)
@@ -366,12 +368,12 @@ images/
 Sadece **ICON** nesnesi bu klasörü kullanır. ICON, birden fazla resmi tek bir nesnede tutar ve `UPDATE,id,state` komutuyla aralarında geçiş yapar.
 
 **Örnek kullanım:**
-```
+```text
 ICON,10,50,50,80,fan_slow.png,fan_medium.png,fan_fast.png
 ```
 
 Bu durumda `icons/` klasöründe üç dosya olmalı:
-```
+```text
 icons/
 ├── fan_slow.png
 ├── fan_medium.png
@@ -393,7 +395,7 @@ Bu klasörde **üç tür dosya** bulunur:
 3. **`matrix_font.txt`** — MATRIX_TEXT için özel font haritası **(v3.6 YENİ)**
 
 **`font.txt` içeriği:**
-```
+```text
 1,sans.ttf
 2,serif.ttf
 3,digital.ttf
@@ -412,7 +414,7 @@ Bu klasörde **üç tür dosya** bulunur:
 
 **`matrix_font.txt` (v3.6):** LED Dot-Matrix (MATRIX_TEXT) için bitmap
 font. Format:
-```
+```text
 .CHAR 65
 .WIDTH 5
 .***.
@@ -435,7 +437,7 @@ Detaylı syntax için → [Objects → MATRIX_TEXT](Objects#matrix_text)
 Telefonda yüklü bir FM radyo uygulamasını EasyOLED'den açmak için kullanılır.
 
 **Formatlar:**
-```
+```text
 # Paket + Activity (tam belirtim)
 com.asus.fmradio,com.asus.fmradio.FMRadioUIv3
 
@@ -459,7 +461,7 @@ com.asus.fmradio.FMRadioUIv3
 İnternet radyosu istasyonlarını içerir. `RADIO_LOAD` komutuyla yüklenir.
 
 **Standart M3U formatı:**
-```
+```text
 #EXTM3U
 #EXTINF:-1,Radyo 1
 http://stream.example.com/radio1
@@ -470,7 +472,7 @@ http://stream.example.com/rock
 ```
 
 **Kullanım komutu:**
-```
+```text
 RADIO_LOAD,1,50,50,200,200,radyo.m3u,-1,0
 ```
 
@@ -486,7 +488,7 @@ RADIO_LOAD,1,50,50,200,200,radyo.m3u,-1,0
 yönetmek için kullanılır. **v3.6 ile yeni gelmiştir.**
 
 **Format:**
-```
+```text
 # type,numara,MAC,isim,read_cmd,timeout_ms,display_id
 classic,12,AA:BB:CC:DD:EE:01,SalonSicaklik,READ,1000,103
 classic,14,AA:BB:CC:DD:EE:03,Lamba,STATUS,500,0
@@ -517,7 +519,7 @@ classic,14,AA:BB:CC:DD:EE:03,Lamba,STATUS,500,0
 `SAVE_SCENE,N` komutuyla kaydedilir, `RESTORE_SCENE,N` ile geri yüklenir. N = 0..9.
 
 **Örnek dosyalar:**
-```
+```text
 oledresim/
 ├── scene_0.json     → SAVE_SCENE,0
 ├── scene_1.json     → SAVE_SCENE,1
@@ -552,6 +554,108 @@ oledresim/
 
 ---
 
+## 🔧 USB-OTG + Harici 5V Besleme (FT232RL / CH340 / CP2102)
+
+EasyOLED, Android 6+ telefonlarda **USB-OTG** üzerinden harici USB-UART dönüştürücülerle (FT232RL, CH340, CP2102) çalışabilir. Ancak telefonun OTG çıkışı sınırlı akım (genelde ~500 mA) sağlar; FT232RL + Arduino gibi yüklerde gerilim düşmesi veya batarya tükenmesi yaşanabilir.
+
+Bu bölümde, **telefonun OTG +V (VBUS) hattını hiç kullanmadan**, FT232RL tarafını **harici 5V** ile besleyen pratik ve test edilmiş devre anlatılmaktadır.
+
+> ✅ **Avantajlar:**
+> - Telefon OTG akım sınırına takılmaz
+> - FT232RL + Arduino kararlı beslenir
+> - Telefon bataryası hızlı tükenmez
+> - Piyasadaki standart OTG adaptörü **değiştirilmeden** kullanılır (sadece dişi USB-A kontaklarına erişilir)
+
+### Devre Topolojisi
+
+```text
+Android Telefon
+   │ (USB-C / Micro-USB OTG)
+   ▼
+[Standart OTG Adaptörü]
+   ├── D+  ──────────────────────┐
+   ├── D-  ──────────────────────┤
+   ├── GND ──────────────────────┼───────────┐
+   └── VBUS (İZOLE / boşta)      │           │
+                                 ▼           │
+                          [USB-A Dişi Port]  │
+                            ▲               │
+                            │ +5V (VBUS)    │
+                            │               │
+                          [Harici 5V] ──────┘
+                          (GND ortak)
+
+[USB-A Dişi Port] ──► [FT232RL / CH340] ──► [Arduino UNO]
+```
+
+### Bağlantı Tablosu
+
+| Hat | Kaynak | Hedef | Not |
+|-----|--------|-------|-----|
+| **D+** | Telefon (OTG adaptör dişi USB-A) | FT232RL USB D+ | Veri |
+| **D-** | Telefon (OTG adaptör dişi USB-A) | FT232RL USB D- | Veri |
+| **GND** | Telefon + Harici 5V + FT232RL | Ortak GND | **Zorunlu ortak referans** |
+| **VBUS (+5V)** | Harici 5V adaptör | FT232RL VBUS | Telefon OTG VBUS **bağlanmaz** |
+| **OTG VBUS** | Telefon | — | **İzole / boşta** |
+
+### Malzemeler
+
+- 1 × Standart USB-OTG adaptörü (Type-C veya Micro-USB → USB-A dişi)
+- 1 × USB-A dişi port (perfboard üzerine)
+- 1 × Micro-USB breakout (harici 5V girişi için)
+- 1 × Delikli pertinaks (perfboard) + jumper kablolar
+- 1 × FT232RL (veya CH340/CP2102) USB-UART modül
+- 1 × Arduino UNO (veya 5V logic MCU)
+
+### Yapım Adımları
+
+1. **OTG adaptörünü açın:** Dişi USB-A soketinin arka kontaklarına (VBUS, D-, D+, GND) erişin.
+   - İç PCB'de `R1`, `C1` gibi bileşenler ve Type-C/Micro plug tarafında host algılama dirençleri bulunur.
+   - **Sokette veya plug'da hiçbir değişiklik yapmanız gerekmez.**
+2. **Perfboard'a monte edin:** OTG adaptörünün dişi USB-A kontaklarını, harici 5V micro-USB breakout'u ve hedef USB-A dişi portu sabitleyin.
+3. **Kablolamayı yapın:**
+   - OTG **D+ / D-** → Hedef USB-A dişi portun D+ / D-
+   - OTG **GND** + Harici **GND** + Hedef USB-A **GND** → Ortak GND
+   - Harici **+5V** → Hedef USB-A **VBUS**
+   - OTG **VBUS** → **Boşta bırakın (izole)**
+4. **FT232RL bağlantısı:** Hedef USB-A porta FT232RL modülünü takın (siyah USB kablo).
+5. **Arduino bağlantısı:** FT232RL `TX → Arduino RX`, `RX → Arduino TX`, `GND → GND`, `5V → Arduino 5V` (UNO'yu başka bir kaynaktan beslemeyin).
+6. **Test:** Telefonu OTG adaptörüne takın. Android'de "USB Cihazı Seçin" penceresi açılır; `FT232R USB UART (VID:1027 PID:24577)` gibi cihazınızı seçip izin verin.
+
+### Test Edilen Kurulum
+
+- **Telefon:** Huawei P30 Lite (Android 6+ OTG destekli)
+- **USB-UART:** FT232RL (`VID:1027 PID:24577`)
+- **MCU:** Arduino UNO
+- **Harici besleme:** 5V adaptör (micro-USB breakout ile)
+- **Sonuç:** EasyOLED ↔ FT232RL ↔ Arduino UNO haberleşmesi kararlı çalışıyor.
+
+> 📷 **Fotoğraflar:** (repo/wiki `images/` klasörüne eklenebilir)
+> - `usb_otg_harici_1.jpg` — Perfboard üstten görünüm
+> - `usb_otg_harici_2.jpg` — Tam sistem (telefon + FT232RL + UNO)
+> - `usb_otg_harici_3.jpg` — Telefon USB cihaz seçim ekranı
+> - `usb_otg_harici_4.jpg` — OTG adaptör iç PCB (üst)
+> - `usb_otg_harici_5.jpg` — OTG adaptör iç PCB (alt, R1/C1)
+> - `usb_otg_harici_6.jpg` — Perfboard bağlantı detayı
+
+### Telefon Uyumluluğu ve OTG Davranışı (Saha Notu)
+
+- **Huawei P30 Lite (test edilen cihaz):** OTG adaptörü takıldığı anda telefon ID/CC pininden host modunu algılar ve **OTG VBUS pininden 5V vermeye başlar**; ekranda OTG bildirimi görünür.
+- Bu kurulumda telefonun **OTG VBUS hattı kullanılmadığı (izole edildiği)** için telefon VBUS üzerinde bir yük/akım çekildiğini algılayamaz. Bu nedenle kullanıcı **"Yalnızca şarj"** seçse bile telefon dışarı 5V vermeyi kesmez ve host modunda kalır.
+- Eğer FT232RL doğrudan telefonun OTG VBUS'una bağlansaydı, **"Yalnızca şarj" seçildiğinde telefon FT232RL enerjisini kesiyordu**.
+- **Harici 5V + izole OTG VBUS** sayesinde telefonun bu davranışından bağımsız olarak FT232RL ve Arduino **kesintisiz beslenmeye devam eder**. Telefonun boşta 5V vermesi devreye zarar vermez; yalnızca telefonun OTG boost devresi gereksiz yere aktif kaldığı için batarya tüketimi bir miktar artar.
+- **Genel not:** OTG davranışı telefon modeline ve Android sürümüne göre değişebilir. Bu devre, telefonun VBUS yönetiminden bağımsız harici besleme sağlamak için tasarlanmıştır; test edilen Huawei P30 Lite + FT232RL + Arduino UNO kurulumunda kararlı çalışmaktadır.
+
+### Dikkat Edilecekler
+
+- ⚠️ **Ortak GND zorunludur:** Telefon GND'si ile harici 5V GND'si birleştirilmeden UART çalışmaz.
+- ⚠️ **OTG VBUS'u harici +5V'a bağlamayın:** Telefon çıkışına geri besleme yapmamak için izole bırakın.
+- ⚠️ **Arduino'yu çift beslemeyin:** FT232RL 5V hattı UNO'yu besliyorsa, UNO'nun barrel/USB girişini kullanmayın.
+- ⚠️ **3.3V MCU'lar (ESP32 vb.):** FT232RL'yi 3.3V moda alın veya seviye dönüştürücü kullanın.
+- 💡 **Kablo boyu:** D+/D- kablolarını kısa tutun; uzun kabloda 12 Mbps haberleşme bozulabilir.
+
+---
+
 ## 🚀 İlk Çalıştırma Adımları
 
 ### 🎨 Tasarım Yap (Önce Bu!)
@@ -576,6 +680,8 @@ Klasör seçimi tamamlandıktan sonra Arduino ile test etmeye hazırsın.
 **Seçenek A — Bluetooth (HC-05 / HC-06)**
 
 **Seçenek B — USB-OTG (FT232RL / CH340 / CP2102)** ← v3.5'ten beri
+
+> 📌 USB-OTG için **harici 5V besleme** gerekiyorsa → yukarıdaki [🔧 USB-OTG + Harici 5V Besleme](#-usb-otg--harici-5v-besleme-ft232rl--ch340--cp2102) bölümüne bakın.
 
 ### Adım 1 — Arduino'suz Test
 
@@ -613,6 +719,8 @@ Artık EasyOLED menüsünden **Bluetooth** dediğinde HC-05 listede görünecekt
 
 > 💡 **Menü rengi yeşile döner** → bağlantı kuruldu.
 
+> 📌 **Harici 5V besleme gerekiyorsa** (telefon OTG akımı yetmiyorsa) → yukarıdaki [🔧 USB-OTG + Harici 5V Besleme](#-usb-otg--harici-5v-besleme-ft232rl--ch340--cp2102) bölümüne bakın.
+
 ### Adım 3 — İlk Komut
 
 Arduino'ya şu kodu yükle (basit bir test):
@@ -643,7 +751,7 @@ void loop() {
 **Beklenen sonuç:** EasyOLED ekranında **Merhaba EasyOLED** yazısı
 görünür ve menü rengi **yeşile** döner (bağlantı kuruldu).
 
-### Adım 4 — v3.6 Yeniliklerini Test Et (opsiyonel)
+### Adım 4 — Yeni Sürüm Özelliklerini Test Et (opsiyonel)
 
 **Renk geçişli gauge (gradient):**
 
@@ -669,6 +777,32 @@ Menüden **Dil → Türkçe** veya **English** seç. Bir butona tıkladığında
 sayı otomatik olarak kelimeyle okunur (Türkçe: "yüz doksan iki" /
 İngilizce: "one hundred ninety two").
 
+**BEEP komutu (v3.6.1):**
+
+```cpp
+// 1 saniye, 1500 Hz, %80 ses
+bt.println("BEEP,1,1500,80");
+delay(1500);
+
+// 200ms kısa tiz bip (varsayılan 1000 Hz)
+bt.println("BEEP,0.2,2000");
+
+// Aktif bip'i kes
+bt.println("BEEP_STOP");
+```
+
+**PROVIDER köprüsü (v3.6.1):**
+
+Harici bir uygulamanın ContentProvider'ından veri okumak için:
+
+```cpp
+bt.println("PROVIDER_START,1,content://com.mikrobotik.cameracolor1.colorprovider/color,1500,sequence,frame,,1,15000,0");
+// Yanıt: ACK_OK:PROVIDER_START:1:500
+// Ardından periyodik olarak PROVIDER_DATA:1,#FF8800 gelir
+```
+
+Detay için → [Controls → PROVIDER_START](Controls#provider_start)
+
 ---
 
 ## 🔄 Güncelleme
@@ -677,7 +811,7 @@ sayı otomatik olarak kelimeyle okunur (Türkçe: "yüz doksan iki" /
 
 **☰ menü** → **Hakkında** → sürüm numarası görünür.
 
-**Launcher'da:** Uygulama simgesi altında **"EasyOLED 3.6.0"** yazar.
+**Launcher'da:** Uygulama simgesi altında **"EasyOLED 3.6.1"** yazar.
 
 ### Güncelleme Adımları
 
@@ -690,7 +824,7 @@ sayı otomatik olarak kelimeyle okunur (Türkçe: "yüz doksan iki" /
 > (`oledresim/`) silinmesi gerekmez — Android senden onay ister.
 > "Hayır" dersen dosyalar korunur.
 
-### v3.5.x → v3.6.0 Yükseltme Notları
+### v3.6.0 → v3.6.1 Yükseltme Notları
 
 - ✅ **Aynı keystore** → imza değişmez
 - ✅ **Aynı applicationId** (`com.mikrobotik.easyoled_ver_3_5`) → yükseltme algılanır
@@ -698,7 +832,13 @@ sayı otomatik olarak kelimeyle okunur (Türkçe: "yüz doksan iki" /
 - ✅ **Tercihler** (dil, son BT cihazı, son parça index) **korunur**
 - ✅ **Radyo / müzik ayarları** (radio.txt, radyo.m3u) **korunur**
 
-**Yeni dosya:** `bt_devices.txt` (Bluetooth Gateway kullanacaksan kök klasöre ekle).
+**Yeni özellikler:** `BEEP` / `BEEP_STOP` komutları, `PROVIDER_START/STOP/STATUS` köprüsü, `IMAGEMAP debugHits` parametresi, IMAGEMAP `hitCount` sınırı **10 → 20**.
+
+**Yeni dosya:** Yok — mevcut `oledresim/` yapısı aynen geçerli.
+
+**Kritik düzeltmeler:** TEXT `inputType`, ALARM_MESSAGE arka plan restore, IMAGE `isCircular`, ImageMapObj SETSTATE.
+
+> 💡 **v3.5.x'ten geliyorsanız:** Doğrudan v3.6.1 kurabilirsiniz; tüm v3.6 yenilikleri (LISTBOXR, NEEDLE, LIQUID, MATRIX, FP_VERIFY, BL_* Gateway) dahildir. Detay → [Changelog](Changelog).
 
 ---
 
@@ -725,4 +865,4 @@ Kurulum sırasında bir sorunla karşılaşırsan:
 
 ---
 
-*Son güncelleme: 2026 — EasyOLED v3.6.0*
+*Son güncelleme: 2026 — EasyOLED v3.6.1*
