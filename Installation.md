@@ -630,14 +630,14 @@ Android Telefon
 - **Harici besleme:** 5V adaptör (micro-USB breakout ile)
 - **Sonuç:** EasyOLED ↔ FT232RL ↔ Arduino UNO haberleşmesi kararlı çalışıyor.
 
-> 📷 **Fotoğraflar:** (repo/wiki `images/` klasörüne eklenebilir)
-> - `usb_otg_harici_1.jpg` — Perfboard üstten görünüm
-> - `usb_otg_harici_2.jpg` — Tam sistem (telefon + FT232RL + UNO)
-> - `usb_otg_harici_3.jpg` — Telefon USB cihaz seçim ekranı
-> - `usb_otg_harici_4.jpg` — OTG adaptör iç PCB (üst)
-> - `usb_otg_harici_5.jpg` — OTG adaptör iç PCB (alt, R1/C1)
-> - `usb_otg_harici_6.jpg` — Perfboard bağlantı detayı
+> 📷 **Fotoğraflar:** 
+
 <img src="https://github.com/Easyoled/easyoled/blob/main/Docs/images/easyoled/usb_otg_harici_1.jpg?raw=true" width="300" alt="Perfboard üstten görünüm">
+<img src="https://github.com/Easyoled/easyoled/blob/main/Docs/images/easyoled/usb_otg_harici_2.jpg?raw=true" width="300" alt="Tam sistem (telefon + FT232RL + UNO)">
+<img src="https://github.com/Easyoled/easyoled/blob/main/Docs/images/easyoled/usb_otg_harici_3.jpg?raw=true" width="300" alt="Telefon USB cihaz seçim ekranı">
+<img src="https://github.com/Easyoled/easyoled/blob/main/Docs/images/easyoled/usb_otg_harici_4.jpg?raw=true" width="300" alt="OTG adaptör iç PCB (üst)">
+<img src="https://github.com/Easyoled/easyoled/blob/main/Docs/images/easyoled/usb_otg_harici_5.jpg?raw=true" width="300" alt="OTG adaptör iç PCB (alt, R1/C1)">
+<img src="https://github.com/Easyoled/easyoled/blob/main/Docs/images/easyoled/usb_otg_harici_6.jpg?raw=true" width="300" alt="Perfboard bağlantı detayı">
 
 ### Telefon Uyumluluğu ve OTG Davranışı (Saha Notu)
 
